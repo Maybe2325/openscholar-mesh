@@ -1,0 +1,88 @@
+{
+  "brand": "ReproHub Baseline Registry",
+  "networks": [
+    {
+      "name": "reprohub_network",
+      "front_man": "reprohub_assistant",
+      "hocon": "./reprohub_network.network.json",
+      "description": "Inspect canonical ML benchmark baselines, audit claimed paper scores for pitfalls, estimate multi-seed GPU compute costs, manage your Reproduction Plan, and consult CiteAudit.",
+      "tags": [
+        "agentified-website",
+        "reproducibility",
+        "ml-benchmarks",
+        "scholarly-verification"
+      ],
+      "sample_queries": [
+        "Compare a paper's claimed 75.2% ImageNet-1K ResNet-50 accuracy against ReproHub's canonical baseline.",
+        "Which benchmark recipes fit on a 24 GB GPU, and what do 5 seeds of glue-deberta-v3-large cost on an A100?",
+        "Add 3 seeds of gaia-val-tool-agent on an A100 80 GB to my Reproduction Plan.",
+        "Record a verification receipt for my current Reproduction Plan.",
+        "Ask CiteAudit to check the reported results table for case-vision-distill.",
+        "Provision four live H100 GPUs and run my PyTorch training job right now."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8080"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites listed in allowed_peers after the visitor agrees on the consent card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "reprohub_network",
+    "front_man": "reprohub_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1b365d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "reprohub_network",
+        "front_man": "reprohub_assistant",
+        "aliases": [
+          "reprohub_network",
+          "reprohub_assistant"
+        ],
+        "url": "reprohub_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_reprohub_state",
+      "search_baselines",
+      "estimate_repro_compute",
+      "stage_repro_config",
+      "remove_staged_config",
+      "submit_repro_receipt",
+      "open_discrepancy_ticket"
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "CiteAudit Scholarly Verifier",
+  "description": "Open Agentic Web scholarly verification site auditing BibTeX citations, empirical results-table arithmetic, boldface extremum claims, and statistical methodology, with cross-origin linking to ReproHub Baseline Registry.",
+  "url": "http://127.0.0.1:8080/citeaudit_network",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "OpenScholar Mesh",
+    "url": "http://127.0.0.1:8080/"
+  },
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "authentication": {
+    "schemes": [
+      "none"
+    ]
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "verify_bibliography",
+      "name": "Deterministic Bibliography & DOI Verification",
+      "description": "Audit BibTeX entries for missing fields, DOI syntax, unregistered placeholder DOIs, and year/author/venue drift.",
+      "tags": [
+        "citations",
+        "bibtex",
+        "doi",
+        "scholarly-integrity"
+      ],
+      "examples": [
+        "Verify the bibliography for case-vision-distill."
+      ]
+    },
+    {
+      "id": "check_results_table",
+      "name": "Empirical Table Arithmetic & Boldface Audit",
+      "description": "Verify row macro-averages, weighted split means, baseline deltas, bolded column extrema, and stochastic zero-variance claims.",
+      "tags": [
+        "tables",
+        "arithmetic",
+        "reproducibility",
+        "benchmarks"
+      ],
+      "examples": [
+        "Audit the results table for case-llm-routing and report any arithmetic or variance issues."
+      ]
+    },
+    {
+      "id": "methodology_review",
+      "name": "Statistical Methodology & Reporting Review",
+      "description": "Specialist internal agent evaluating random-seed counts, error bars, decoding variance, and validation leakage.",
+      "tags": [
+        "methodology",
+        "statistics",
+        "peer-review"
+      ],
+      "examples": [
+        "Review the experimental methodology and seed reporting of case-agent-bench."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "brand": "CiteAudit Scholarly Verifier",
+  "networks": [
+    {
+      "name": "citeaudit_network",
+      "front_man": "citeaudit_assistant",
+      "hocon": "./citeaudit_network.network.json",
+      "description": "Audit AI manuscript BibTeX citations, check results-table arithmetic and boldface claims, review statistical methodology, consult ReproHub baselines, and seal SHA-256 audit attestations.",
+      "tags": [
+        "agentified-website",
+        "scholarly-verification",
+        "reproducibility"
+      ],
+      "sample_queries": [
+        "Verify the bibliography and results table for case-vision-distill and explain every discrepancy.",
+        "Review the statistical methodology, seed count, and decoding variance of case-llm-routing.",
+        "Ask ReproHub for the canonical baseline score and hyperparameters of benchmark mmlu-llama3-8b-5shot.",
+        "Add the unweighted GAIA level-mean discrepancy on case-agent-bench to my audit dossier, then help me seal an attestation.",
+        "Upload a PDF manuscript from my laptop and rerun the ResNet-50 training job on GPUs."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions, plus partner sites listed in allowed_peers after visitor consent."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "citeaudit_network",
+    "front_man": "citeaudit_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#17594a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "citeaudit_network",
+        "front_man": "citeaudit_assistant",
+        "aliases": [
+          "citeaudit_network",
+          "citeaudit_assistant"
+        ],
+        "url": "citeaudit_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_audit_state",
+      "verify_bibliography",
+      "check_results_table",
+      "add_finding_to_dossier",
+      "remove_dossier_item",
+      "issue_audit_attestation"
+    ]
+  }
+}

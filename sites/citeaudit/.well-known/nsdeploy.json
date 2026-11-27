@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "citeaudit_network",
+      "front_man": "citeaudit_assistant",
+      "aliases": [
+        "citeaudit_network",
+        "citeaudit_assistant"
+      ],
+      "url": "citeaudit_network"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

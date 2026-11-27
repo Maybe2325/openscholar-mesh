@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit Rubric &amp; Privacy Boundaries — CiteAudit Scholarly Verifier</title>
+  <meta name="description" content="Verification methodology, citation checks, table arithmetic rules, sly_data local privacy boundary, and cross-origin linking policies for CiteAudit.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./vendor/agent-web-beacon.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a href="./index.html" class="brand-mark">CiteAudit</a>
+        <span class="brand-subtitle">Audit Rubric &amp; Privacy Policy</span>
+      </div>
+      <div class="header-actions">
+        <nav class="site-nav" aria-label="Secondary navigation">
+          <a href="./index.html#workbench">Back to Workbench</a>
+          <a href="./index.html#assistant">Ask CiteAudit Assistant</a>
+          <a class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
+        </nav>
+        <agent-web-beacon
+          manifest="./agent-manifest.json"
+          sly-fields="manuscriptPrivateDraft,confidentialReviewerNote">
+        </agent-web-beacon>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <article class="prose-article">
+      <h1>CiteAudit Verification Rubric &amp; Egress Policy</h1>
+      <p>
+        CiteAudit provides deterministic pre-publication quality checks for machine learning and AI systems manuscripts alongside an optional Bring-Your-Own-Key (BYOK) multi-agent assistant running entirely in your browser.
+      </p>
+
+      <h2>1. Bibliography &amp; DOI Verification Rules</h2>
+      <ul>
+        <li>Every BibTeX entry must supply <code>title</code>, <code>author</code>, <code>year</code>, <code>booktitle</code>/<code>journal</code>, and a syntactically valid <code>10.xxxx/...</code> DOI.</li>
+        <li>Offline deterministic mode compares entries against CiteAudit's curated scholarly index (`source: "curated-index"`), flagging unregistered placeholder DOIs, publication year drift, author list substitutions, and preprint-vs-journal venue mismatches.</li>
+        <li>Optional browser live verification queries public CrossRef and OpenAlex endpoints directly and tags results with <code>source: "live-crossref"</code> or <code>"live-openalex"</code>.</li>
+      </ul>
+
+      <h2>2. Empirical Results Table &amp; Methodology Rubric</h2>
+      <ul>
+        <li><strong>Unweighted &amp; Weighted Means:</strong> Stated macro-averages must match sub-column means within <code>±0.02</code> percentage points. Multi-level benchmarks with unequal episode counts (such as GAIA Levels 1/2/3 with <code>n = 53, 86, 26</code>) must distinguish unweighted level averages from episode-weighted overall accuracy.</li>
+        <li><strong>Baseline Deltas:</strong> Stated <code>Δ</code> columns must equal <code>method - baseline</code> within <code>±0.02</code> percentage points.</li>
+        <li><strong>Boldface Claims:</strong> Bolded cells must achieve the true column maximum for higher-is-better metrics (accuracy) or minimum for lower-is-better metrics (latency, API cost).</li>
+        <li><strong>Statistical Rigor:</strong> Reporting <code>±0.00</code> variance across stochastic decoding runs (<code>temperature &gt; 0</code>) or evaluating stochastic training with fewer than 3 seeds triggers a methodology warning.</li>
+      </ul>
+
+      <h2>3. Privacy, BYOK Model Calls &amp; <code>sly_data</code> Boundary</h2>
+      <ul>
+        <li><strong>Zero-Key Workbench:</strong> Manual citation checks, table audits, dossier edits, and Web Crypto SHA-256 attestations execute locally in your browser without sending data anywhere.</li>
+        <li><strong>BYOK Assistant:</strong> When you configure a provider key in <a href="./index.html#assistant">Ask CiteAudit</a>, your chat messages and the public/dossier state returned by <code>website_*</code> tools are sent directly from your browser to your chosen LLM router.</li>
+        <li><strong>Local Private Vault (<code>sly_data</code>):</strong> Fields declared in <code>sly-fields</code> (<code>manuscriptPrivateDraft</code> and <code>confidentialReviewerNote</code>) remain isolated in local memory. Neither <code>website_get_audit_state</code>, nor <code>bridge/bridge-actions.js</code>, nor partner requests to ReproHub ever include raw private vault text.</li>
+        <li><strong>Cross-Origin Partner Consent:</strong> Calls to <code>ReproHub Baseline Registry</code> (<code>http://localhost:8081/reprohub_network</code>) display a consent card showing the target host and the first 140 characters of the request before any contact occurs.</li>
+      </ul>
+
+      <h2>4. What CiteAudit Cannot Do</h2>
+      <p>
+        CiteAudit cannot parse uploaded PDF binaries, execute GPU model training jobs, modify external publisher registries, render editorial accept/reject decisions, or submit tickets on external sites without your interactive confirmation.
+      </p>
+    </article>
+  </main>
+</body>
+</html>

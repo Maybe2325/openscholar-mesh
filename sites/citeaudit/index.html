@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CiteAudit — Scholarly Citation, Table Arithmetic &amp; Reproducibility Verifier</title>
+  <meta name="description" content="Zero-key scholarly audit workbench for verifying BibTeX citations, checking results-table arithmetic and boldface claims, consulting ReproHub baselines, and sealing SHA-256 audit attestations.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./vendor/agent-web-beacon.js"></script>
+  <script type="module" src="./js/citeaudit-page.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <a href="./index.html" class="brand-mark">CiteAudit</a>
+        <span class="brand-subtitle">Scholarly Citation &amp; Empirical Table Verifier</span>
+      </div>
+      <div class="header-actions">
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="#workbench">Audit Workbench</a>
+          <a href="#vault">Private Vault</a>
+          <a href="#dossier">Dossier &amp; Seal</a>
+          <a href="#assistant">Ask CiteAudit</a>
+          <a id="policies-page-link" href="./policies.html">Rubric &amp; Privacy</a>
+          <a id="reprohub-partner-link" class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
+        </nav>
+        <agent-web-beacon
+          id="agent-beacon"
+          manifest="./agent-manifest.json"
+          sly-fields="manuscriptPrivateDraft,confidentialReviewerNote">
+        </agent-web-beacon>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="editorial-intro" aria-labelledby="page-main-heading">
+      <div>
+        <h1 id="page-main-heading">Deterministic Pre-Publication Verification for AI Manuscripts</h1>
+        <p class="lead-copy">
+          Inspect BibTeX bibliographies for DOI integrity and metadata drift, verify empirical table means, baseline deltas, and boldface claims, cross-check canonical baselines with ReproHub, and seal a SHA-256 audit attestation.
+        </p>
+      </div>
+      <aside class="policy-callout" aria-label="Audit scope and data flow summary">
+        <strong>Audit Scope &amp; Data Flow</strong>
+        <p id="audit-policy-summary">
+          Deterministic bibliography and table checks run in your browser with no API key. When you use the AI assistant, your chat messages and public/dossier page state go to your chosen LLM provider; private sly_data draft fields stay local and never cross tools or partner bridges.
+        </p>
+      </aside>
+    </section>
+
+    <section id="workbench" class="case-selector-panel" aria-labelledby="active-case-title">
+      <div class="selector-controls">
+        <div class="case-tabs" role="group" aria-label="Pre-built manuscript audit cases">
+          <button id="case-tab-vision" type="button" class="case-tab is-active" aria-pressed="true">
+            1. Vision Distillation (CVPR)
+          </button>
+          <button id="case-tab-llm" type="button" class="case-tab" aria-pressed="false">
+            2. Speculative LLM Routing (ACL)
+          </button>
+          <button id="case-tab-agent" type="button" class="case-tab" aria-pressed="false">
+            3. Web Agent Memory (ICLR)
+          </button>
+        </div>
+        <div class="select-inline">
+          <label for="case-select">Manuscript case</label>
+          <select id="case-select" style="width: auto; min-width: 250px;"></select>
+          <button id="load-case-btn" type="button" class="btn-secondary">Load Case</button>
+        </div>
+      </div>
+
+      <div class="active-manuscript-head">
+        <div class="manuscript-meta-row">
+          <span id="active-manuscript-id" class="manuscript-code">MS-2026-CV-0418</span>
+          <span id="active-case-venue">CVPR 2026 Submission Track</span>
+          <span>Linked ReproHub Benchmark: <code id="active-benchmark-id">imagenet1k-resnet50-torch2</code></span>
+        </div>
+        <h2 id="active-case-title">Adaptive Token-Pruned Distillation for Vision Backbones</h2>
+        <p id="active-case-summary" class="manuscript-summary"></p>
+        <div id="active-protocol-meta" class="protocol-strip"></div>
+      </div>
+    </section>
+
+    <div class="workbench-grid">
+      <!-- Column 1: Bibliography Verifier -->
+      <section class="panel-card" aria-labelledby="bib-panel-heading">
+        <div class="panel-head">
+          <h3 id="bib-panel-heading">Bibliography &amp; DOI Verifier</h3>
+          <span id="bib-source-badge" class="meta-tag">Source: Curated Verified Index</span>
+        </div>
+
+        <div>
+          <label for="bibtex-input" class="field-label">BibTeX Entries (editable — paste custom entries to verify)</label>
+          <textarea id="bibtex-input" class="mono-editor" rows="12" spellcheck="false"></textarea>
+        </div>
+
+        <div class="button-row">
+          <button id="run-bib-check-btn" type="button" class="btn-primary">
+            Run Deterministic Citation Audit
+          </button>
+          <button id="run-live-bib-btn" type="button" class="btn-secondary">
+            Query Live CrossRef &amp; OpenAlex
+          </button>
+        </div>
+
+        <div id="bib-summary-banner" class="audit-banner is-warning" role="status"></div>
+        <div id="bib-results-list" class="findings-stack"></div>
+      </section>
+
+      <!-- Column 2: Table Arithmetic & Boldface Auditor -->
+      <section class="panel-card" aria-labelledby="table-panel-heading">
+        <div class="panel-head">
+          <h3 id="table-panel-heading">Table Arithmetic &amp; Boldface Engine</h3>
+          <span class="meta-tag">Means · Δ Deltas · Extremum Boldface · ±0.00 Std</span>
+        </div>
+
+        <p id="table-caption-text" class="table-caption"></p>
+        <div class="table-scroll">
+          <table id="results-table-view" class="scholarly-table"></table>
+        </div>
+
+        <div>
+          <label for="table-input" class="field-label">Editable Pipe Table or JSON Spec (wrap bolded cells in **...**)</label>
+          <textarea id="table-input" class="mono-editor" rows="6" spellcheck="false"></textarea>
+        </div>
+
+        <p id="table-error-msg" class="error-alert" role="alert" hidden></p>
+
+        <div class="button-row">
+          <button id="run-table-check-btn" type="button" class="btn-primary">
+            Audit Table Arithmetic &amp; Boldface
+          </button>
+          <button id="apply-table-btn" type="button" class="btn-secondary">
+            Update Rendered Table
+          </button>
+        </div>
+
+        <div id="table-summary-banner" class="audit-banner is-warning" role="status"></div>
+        <div id="table-findings-list" class="findings-stack"></div>
+      </section>
+    </div>
+
+    <!-- Local Private Context Vault (sly_data Boundary Demo) -->
+    <section id="vault" class="vault-section" aria-labelledby="vault-heading">
+      <div class="panel-head">
+        <h3 id="vault-heading">Local Private Context Vault (<code>sly_data</code> Egress Boundary)</h3>
+        <span id="sly-char-counter" class="meta-tag"></span>
+      </div>
+      <div class="vault-grid">
+        <div>
+          <label for="manuscript-private-draft" class="field-label">
+            Unpublished Manuscript Draft Excerpt (<code>manuscriptPrivateDraft</code>)
+          </label>
+          <textarea id="manuscript-private-draft" name="manuscriptPrivateDraft" rows="3"></textarea>
+        </div>
+        <div>
+          <label for="confidential-reviewer-note" class="field-label">
+            Confidential Area-Chair / Reviewer Note (<code>confidentialReviewerNote</code>)
+          </label>
+          <textarea id="confidential-reviewer-note" name="confidentialReviewerNote" rows="3"></textarea>
+        </div>
+      </div>
+      <div id="sly-boundary-status" class="boundary-bar" role="status"></div>
+    </section>
+
+    <!-- Audit Dossier & Signed SHA-256 Attestation -->
+    <section id="dossier" class="dossier-attestation-grid" aria-label="Audit dossier and signed attestation">
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Verified Audit Dossier</h3>
+          <span class="meta-tag">
+            Version <strong id="dossier-version">v0</strong> · <span id="dossier-count">0 findings</span>
+          </span>
+        </div>
+
+        <p id="dossier-error-msg" class="error-alert" role="alert" hidden></p>
+        <div id="dossier-list" class="findings-stack"></div>
+
+        <form id="dossier-add-form" class="subform-box" novalidate>
+          <h4>Record a Verified Finding</h4>
+          <div class="form-grid-two">
+            <div>
+              <label for="finding-category-select" class="field-label">Category</label>
+              <select id="finding-category-select"></select>
+            </div>
+            <div>
+              <label for="finding-severity-select" class="field-label">Severity</label>
+              <select id="finding-severity-select"></select>
+            </div>
+          </div>
+          <div>
+            <label for="finding-summary-input" class="field-label">Finding Summary (3–240 chars)</label>
+            <input id="finding-summary-input" type="text" maxlength="240" placeholder="e.g., ATPD-ResNet50 states Δ +4.80% instead of +4.20% over baseline">
+          </div>
+          <div>
+            <label for="finding-evidence-input" class="field-label">Supporting Quantitative or DOI Evidence (5–500 chars)</label>
+            <textarea id="finding-evidence-input" rows="2" maxlength="500" placeholder="e.g., Reported 79.40% minus baseline 75.20% equals +4.20% (+0.60% discrepancy)."></textarea>
+          </div>
+          <div class="button-row">
+            <button id="add-finding-submit-btn" type="submit" class="btn-primary">
+              Add Finding to Dossier
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <h3>Signed Audit Attestation</h3>
+          <span class="meta-tag">Web Crypto SHA-256 Seal</span>
+        </div>
+
+        <form id="attestation-form" class="subform-box" style="border-top: 0; padding-top: 0;" novalidate>
+          <div>
+            <label for="auditor-name-input" class="field-label">Human Auditor Name or Handle</label>
+            <input id="auditor-name-input" type="text" maxlength="80" placeholder="e.g., Dr. Elena Vance (AC Track 4)">
+          </div>
+          <div>
+            <label for="manuscript-id-input" class="field-label">Manuscript Identifier</label>
+            <input id="manuscript-id-input" type="text" maxlength="40" value="MS-2026-CV-0418">
+          </div>
+          <div>
+            <label for="verdict-select" class="field-label">Formal Audit Verdict</label>
+            <select id="verdict-select"></select>
+          </div>
+          <div class="version-readout">
+            <span>Bound Dossier State Version</span>
+            <output id="expected-version-display" for="dossier-add-form">v0</output>
+          </div>
+          <p id="attestation-error-msg" class="error-alert" role="alert" hidden></p>
+          <div class="button-row">
+            <button id="seal-attestation-btn" type="submit" class="btn-primary">
+              Seal and Sign Attestation
+            </button>
+          </div>
+        </form>
+
+        <div class="subform-box">
+          <h4>Session Sealed Certificates</h4>
+          <div id="attestations-list" class="findings-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Embedded Assistant Section -->
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask CiteAudit</h2>
+      <p>
+        I can audit any published case's BibTeX citations and results table, delegate statistical methodology checks to our specialist reviewer, ask ReproHub for official benchmark baselines, compute estimates, or open a discrepancy ticket window, manage your audit dossier, and prepare a SHA-256 attestation for your confirmation.
+      </p>
+      <p class="assistant-note">
+        Your messages and the public/dossier page data read by tools go to the LLM provider you choose in AI model settings below. Private <code>sly_data</code> vault text stays local. You confirm every irreversible action and every partner-site call before it happens.
+      </p>
+      <p id="assistant-status" role="status">
+        Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
+      </p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    CiteAudit Scholarly Verifier · Open Agentic Web Mesh (`citeaudit_network`) · Linked Partner:
+    <a href="http://localhost:8081/">ReproHub Baseline Registry</a> ·
+    <a href="./policies.html">Audit Rubric &amp; Privacy Boundaries</a>
+  </footer>
+</body>
+</html>

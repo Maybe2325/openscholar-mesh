@@ -1,0 +1,28 @@
+{
+  "name": "openscholar-mesh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenScholar Mesh — Cross-origin agentic scholarly verification, reproducibility hub, and embeddable <agent-web-beacon> inspector for the Worldwide Agentic Web (MVP Profile 0.3)",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "sync:beacon": "node tools/sync-beacon.mjs",
+    "build:citeaudit": "node tools/agentify-website/scripts/build_network.mjs sites/citeaudit/citeaudit_network.hocon --manifest sites/citeaudit/agent-manifest.json",
+    "build:reprohub": "node tools/agentify-website/scripts/build_network.mjs sites/reprohub/reprohub_network.hocon --manifest sites/reprohub/agent-manifest.json",
+    "build": "npm run sync:beacon && npm run build:citeaudit && npm run build:reprohub",
+    "check:citeaudit": "node tools/agentify-website/scripts/build_network.mjs sites/citeaudit/citeaudit_network.hocon --manifest sites/citeaudit/agent-manifest.json --check",
+    "check:reprohub": "node tools/agentify-website/scripts/build_network.mjs sites/reprohub/reprohub_network.hocon --manifest sites/reprohub/agent-manifest.json --check",
+    "check": "node tools/sync-beacon.mjs --check && npm run check:citeaudit && npm run check:reprohub",
+    "test:beacon": "node --test \"packages/agent-web-beacon/*.test.mjs\"",
+    "test:citeaudit": "node --test \"sites/citeaudit/tests/*.test.mjs\"",
+    "test:reprohub": "node --test \"sites/reprohub/tests/*.test.mjs\"",
+    "test:federation": "node --test \"tests/federation/*.test.mjs\"",
+    "test": "npm run test:beacon && npm run test:citeaudit && npm run test:reprohub && npm run test:federation",
+    "serve:citeaudit": "node tools/agentify-website/scripts/serve_site.mjs sites/citeaudit --port 8080 --open-as 127.0.0.1",
+    "serve:reprohub": "node tools/agentify-website/scripts/serve_site.mjs sites/reprohub --port 8081 --open-as localhost",
+    "switch:origins": "node tools/switch-origins.mjs"
+  }
+}

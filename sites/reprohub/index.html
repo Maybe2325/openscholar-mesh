@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReproHub Baseline Registry — Canonical ML Benchmarks &amp; Compute Workbench</title>
+  <meta name="description" content="Inspect canonical ML/AI benchmark baseline recipes, audit claimed paper scores for methodology pitfalls, estimate multi-seed GPU compute costs, and record reproduction verification receipts.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./vendor/agent-web-beacon.js"></script>
+  <script type="module" src="./js/reprohub-page.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">RH</span>
+        <span class="brand-title">ReproHub</span>
+        <span class="brand-subtitle">Baseline &amp; Compute Registry</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Primary">
+        <a href="#catalog-section" aria-current="page">Baselines</a>
+        <a href="#estimator-section">Compute Estimator</a>
+        <a href="#workspace-section">Reproduction Plan</a>
+        <a id="guidelines-link" href="./guidelines.html">Guidelines</a>
+        <a href="#assistant">Assistant</a>
+        <a id="citeaudit-partner-link" class="partner-nav-link" href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier ↗</a>
+      </nav>
+      <div class="topbar-beacon">
+        <agent-web-beacon manifest="./agent-manifest.json"></agent-web-beacon>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-header" aria-labelledby="page-main-heading">
+      <h1 id="page-main-heading">Canonical ML Benchmark Baselines &amp; Compute Registry</h1>
+      <p class="hero-lead">
+        Empirical machine learning claims depend on reference-grade baselines. ReproHub maintains curated evaluation harnesses, multi-seed variance bands, hardware VRAM floors, and cloud GPU cost models so authors and reviewers can spot under-tuned schedules, prompt-formatting bugs, and aggregation pitfalls immediately—with no API key required.
+      </p>
+      <div class="metrics-strip" aria-label="Registry coverage summary">
+        <div class="metric-item">
+          <span class="metric-value">6 Recipes</span>
+          <span class="metric-label">Vision, LLM, Agentic Web, NLP, SWE, Time Series</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-value">8 – 48 GB</span>
+          <span class="metric-label">Minimum Single-Node GPU VRAM Floors</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-value">3 GPU Tiers</span>
+          <span class="metric-label">A100 80 GB · H100 80 GB · RTX 4090 24 GB</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-value">1 – 20 Seeds</span>
+          <span class="metric-label">Deterministic Multi-Seed Cost Sizing</span>
+        </div>
+      </div>
+      <div class="facts-bar">
+        <p id="guidelines-summary">
+          All baselines enforce canonical evaluation harnesses, fixed random-seed variance reporting, and hardware VRAM parity. Claims below legacy or prompt-broken thresholds are flagged for review.
+        </p>
+        <p id="submission-policy">
+          Verification receipts record contributor name, affiliation, and staged benchmark configurations in this browser session. ReproHub does not execute remote training jobs or rent cloud GPUs; for bibliography and results-table audits, visit CiteAudit Scholarly Verifier.
+        </p>
+      </div>
+    </section>
+
+    <section id="catalog-section" class="workbench-section" aria-labelledby="catalog-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="catalog-heading">Canonical Baseline Explorer &amp; Claimed Score Auditor</h2>
+          <p class="section-subtitle">Filter recipes by domain or available GPU VRAM, or enter a manuscript's claimed baseline score to compute the exact gap and pitfall diagnostic.</p>
+        </div>
+        <p id="baseline-results-count" class="results-count">Showing 6 of 6 canonical baseline recipes</p>
+      </div>
+
+      <form id="baseline-filter-form" class="filter-grid" novalidate>
+        <div class="control-group">
+          <label for="filter-domain">Benchmark Domain</label>
+          <select id="filter-domain" name="domain"></select>
+        </div>
+        <div class="control-group">
+          <label for="filter-max-vram">Max GPU VRAM (GB)</label>
+          <input id="filter-max-vram" name="maxVramGb" type="number" min="1" max="1024" placeholder="e.g. 24">
+        </div>
+        <div class="control-group">
+          <label for="filter-benchmark">Specific Recipe (for Score Audit)</label>
+          <select id="filter-benchmark" name="benchmarkId"></select>
+        </div>
+        <div class="control-group">
+          <label for="filter-claimed-score">Claimed Paper Score</label>
+          <input id="filter-claimed-score" name="claimedScore" type="number" step="any" min="0" max="1000" placeholder="e.g. 75.2">
+        </div>
+        <div class="filter-actions">
+          <div class="button-row">
+            <button id="filter-apply-btn" type="submit" class="btn-primary">Filter &amp; Audit Score</button>
+            <button id="filter-reset-btn" type="button" class="btn-secondary">Reset Catalog View</button>
+          </div>
+          <span class="control-hint">Tip: Try auditing <code>75.2</code> on ImageNet-1K, <code>65.8</code> on MMLU, or <code>35.38</code> on GAIA.</span>
+        </div>
+      </form>
+
+      <p id="filter-error" class="panel-alert" role="alert" hidden></p>
+      <div id="comparison-audit-banner" class="audit-banner" aria-live="polite" hidden></div>
+
+      <div class="table-scroll">
+        <table class="data-table" aria-label="Canonical ML benchmark baseline matrix">
+          <thead>
+            <tr>
+              <th scope="col">Benchmark &amp; Recipe ID</th>
+              <th scope="col">Domain</th>
+              <th scope="col">Canonical Score</th>
+              <th scope="col">Reference Harness &amp; Pitfall Threshold</th>
+              <th scope="col">Hardware &amp; Compute</th>
+              <th scope="col">Plan</th>
+            </tr>
+          </thead>
+          <tbody id="baseline-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="estimator-section" class="workbench-section" aria-labelledby="estimator-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="estimator-heading">Deterministic Multi-Seed Compute &amp; Cost Estimator</h2>
+          <p class="section-subtitle">Size wall-clock GPU-hours, verify single-GPU VRAM fit against OOM limits, and stage multi-seed runs into your Reproduction Plan.</p>
+        </div>
+      </div>
+
+      <form id="compute-estimator-form" novalidate>
+        <div class="estimator-grid">
+          <div class="control-group">
+            <label for="est-benchmark">Canonical Benchmark Recipe</label>
+            <select id="est-benchmark" name="benchmarkId"></select>
+          </div>
+          <div class="control-group">
+            <label for="est-seeds">Random Seeds (1–20)</label>
+            <input id="est-seeds" name="seeds" type="number" min="1" max="20" value="5" required>
+          </div>
+          <div class="control-group">
+            <label for="est-gpu-tier">Cloud GPU Hardware Tier</label>
+            <select id="est-gpu-tier" name="gpuTier"></select>
+          </div>
+        </div>
+        <div class="button-row">
+          <button id="est-calculate-btn" type="submit" class="btn-secondary">Calculate Compute Quote</button>
+          <button id="est-stage-btn" type="button" class="btn-primary">Stage Configuration in Plan</button>
+        </div>
+      </form>
+
+      <p id="est-error" class="panel-alert" role="alert" hidden></p>
+      <div id="est-result-panel" aria-live="polite"></div>
+    </section>
+
+    <section id="workspace-section" class="workbench-section" aria-labelledby="workspace-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="workspace-heading">Reproduction Plan Workspace &amp; Verification Receipt</h2>
+          <p class="section-subtitle">Assemble multi-seed benchmark runs, track versioned compute totals, and record an immutable session verification receipt.</p>
+        </div>
+      </div>
+
+      <div class="workspace-split">
+        <div class="workspace-pane" aria-labelledby="active-plan-heading">
+          <div class="pane-header">
+            <h3 id="active-plan-heading">Active Reproduction Plan</h3>
+            <span id="plan-version" class="version-chip">Plan v0</span>
+          </div>
+          <div class="plan-stats-bar">
+            <span id="plan-item-count">0 configurations</span>
+            <span aria-hidden="true">·</span>
+            <span id="plan-total-hours">0.00 GPU-hrs</span>
+            <span aria-hidden="true">·</span>
+            <strong id="plan-total-cost">$0.00</strong>
+          </div>
+          <p id="plan-error" class="panel-alert" role="alert" hidden></p>
+          <p id="plan-empty-note" class="empty-placeholder">
+            No benchmark configurations staged yet. Use “Stage Canonical” in the table above or “Stage Configuration in Plan” in the Compute Estimator.
+          </p>
+          <div class="table-scroll">
+            <table id="plan-table" class="data-table" aria-label="Staged reproduction plan" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Benchmark</th>
+                  <th scope="col">Seeds</th>
+                  <th scope="col">GPU Tier</th>
+                  <th scope="col">GPU-Hours</th>
+                  <th scope="col">Est. Cost</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="plan-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="workspace-pane" aria-labelledby="receipt-form-heading">
+          <div class="pane-header">
+            <h3 id="receipt-form-heading">Record Verification Receipt</h3>
+          </div>
+          <form id="receipt-form" novalidate>
+            <div class="stack-fields">
+              <div class="control-group">
+                <label for="receipt-contributor">Contributor Full Name</label>
+                <input id="receipt-contributor" name="contributorName" type="text" maxlength="80" placeholder="e.g. Dr. Elena Rostova" required>
+              </div>
+              <div class="control-group">
+                <label for="receipt-affiliation">Lab or Institution Affiliation</label>
+                <input id="receipt-affiliation" name="affiliation" type="text" maxlength="120" placeholder="e.g. Open Reproducibility Lab" required>
+              </div>
+              <div class="control-group">
+                <label for="receipt-observed-score">Primary Observed Score (optional)</label>
+                <input id="receipt-observed-score" name="observedScore" type="number" step="any" min="0" max="1000" placeholder="e.g. 80.84">
+              </div>
+              <div class="control-group">
+                <label for="receipt-notes">Environment &amp; Seed Notes (optional)</label>
+                <textarea id="receipt-notes" name="notes" rows="2" maxlength="240" placeholder="PyTorch 2.4 / CUDA 12.4 commit or container digest"></textarea>
+              </div>
+            </div>
+            <p id="receipt-error" class="panel-alert" role="alert" hidden></p>
+            <button id="receipt-submit-btn" type="submit" class="btn-primary">Record Verification Receipt</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="visitor-receipts-section" class="receipts-log">
+        <h3>Your Recorded Verification Receipts (Current Session)</h3>
+        <div id="latest-receipt-banner" class="receipt-banner" role="status" hidden></div>
+        <p id="visitor-receipts-empty" class="control-hint">No verification receipts recorded in this browser session yet.</p>
+        <div id="visitor-receipts-list" class="receipts-list"></div>
+      </div>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask ReproHub Baseline Registry</h2>
+      <p>Inspect canonical benchmark recipes, compare claimed baseline scores, estimate multi-seed GPU compute costs, stage your Reproduction Plan, record a verification receipt, or consult CiteAudit Scholarly Verifier on reported citation and table checks.</p>
+      <p class="assistant-note">Your messages and the page data the assistant reads go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the baseline workbench directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>ReproHub Baseline Registry · OpenScholar Mesh (Worldwide Agentic Web MVP Profile 0.3)</span>
+    <span>Linked Peer: <a href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier</a> · <a href="./guidelines.html">Reproducibility Guidelines</a></span>
+  </footer>
+</body>
+</html>

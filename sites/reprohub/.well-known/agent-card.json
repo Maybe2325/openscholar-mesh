@@ -1,0 +1,77 @@
+{
+  "name": "ReproHub Baseline Registry",
+  "description": "Canonical ML/AI benchmark baseline registry, multi-seed GPU compute estimator, and reproducibility verification hub for the Worldwide Agentic Web (MVP Profile 0.3).",
+  "url": "http://localhost:8081/",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "provider": {
+    "organization": "OpenScholar Mesh",
+    "url": "http://localhost:8081/"
+  },
+  "documentationUrl": "http://localhost:8081/guidelines.html",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "search_baselines",
+      "name": "Canonical Baseline Lookup & Gap Audit",
+      "description": "Filter curated ML benchmark recipes by domain or VRAM limit and compute exact deltas and methodology pitfall flags against claimed paper scores.",
+      "tags": [
+        "reproducibility",
+        "benchmarks",
+        "evaluation",
+        "ml-audit"
+      ],
+      "examples": [
+        "Compare a paper's claimed 75.2% ImageNet-1K ResNet-50 accuracy against ReproHub's canonical baseline."
+      ]
+    },
+    {
+      "id": "estimate_repro_compute",
+      "name": "Multi-Seed GPU Compute & Cost Estimator",
+      "description": "Deterministically compute GPU-hours, VRAM fit/OOM status, wall-clock duration, and cloud USD estimates across A100 80GB, H100 80GB, and RTX 4090 24GB tiers.",
+      "tags": [
+        "compute",
+        "gpu",
+        "cost-estimation",
+        "vram"
+      ],
+      "examples": [
+        "Which benchmark recipes fit on a 24 GB GPU, and what do 5 seeds of glue-deberta-v3-large cost on an A100?"
+      ]
+    },
+    {
+      "id": "open_discrepancy_ticket",
+      "name": "Cross-Origin Baseline Discrepancy Ticket",
+      "description": "Open a visitor-confirmed discrepancy ticket window on ReproHub from trusted scholarly verification peers such as CiteAudit (http://127.0.0.1:8080).",
+      "tags": [
+        "discrepancy",
+        "cross-origin",
+        "verification"
+      ],
+      "examples": [
+        "File a baseline discrepancy ticket on ReproHub for imagenet1k-resnet50-torch2 claiming 75.2%."
+      ]
+    }
+  ],
+  "extensions": {
+    "agentic_web": {
+      "manifest": "http://localhost:8081/agent-manifest.json",
+      "network": "http://localhost:8081/reprohub_network",
+      "bridge": "http://localhost:8081/bridge/action-bridge.html",
+      "allowed_peers": [
+        "http://127.0.0.1:8080"
+      ]
+    }
+  }
+}

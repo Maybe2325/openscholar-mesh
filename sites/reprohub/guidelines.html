@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reproducibility &amp; Baseline Protocol — ReproHub Baseline Registry</title>
+  <meta name="description" content="Canonical evaluation harness standards, baseline pitfall taxonomy, multi-seed hardware sizing rules, and cross-origin verification protocol for ReproHub.">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./vendor/agent-web-beacon.js"></script>
+</head>
+<body>
+  <header class="site-topbar">
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">RH</span>
+        <span class="brand-title">ReproHub</span>
+        <span class="brand-subtitle">Baseline &amp; Compute Registry</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Primary">
+        <a href="./index.html#catalog-section">Baselines</a>
+        <a href="./index.html#estimator-section">Compute Estimator</a>
+        <a href="./index.html#workspace-section">Reproduction Plan</a>
+        <a href="./guidelines.html" aria-current="page">Guidelines</a>
+        <a href="./index.html#assistant">Assistant</a>
+        <a class="partner-nav-link" href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier ↗</a>
+      </nav>
+      <div class="topbar-beacon">
+        <agent-web-beacon manifest="./agent-manifest.json"></agent-web-beacon>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero-header" aria-labelledby="guidelines-main-heading">
+      <h1 id="guidelines-main-heading">Reproducibility &amp; Canonical Baseline Reporting Protocol</h1>
+      <p class="hero-lead">
+        ReproHub standardizes how machine learning baselines are cited, reproduced, and audited across Vision, Large Language Models, Agentic Web harnesses, NLP, Software Engineering, and Time-Series forecasting. Use our <a href="./index.html">interactive workbench</a> or <a href="./index.html#assistant">embedded assistant</a> to audit claims before submission.
+      </p>
+    </section>
+
+    <div class="prose-grid">
+      <article class="protocol-card">
+        <h2>1. Training Schedule &amp; Prompt Parity</h2>
+        <p>
+          Comparing a modern regularization schedule against a legacy baseline inflates apparent algorithmic gains. ReproHub flags known under-tuned baselines automatically:
+        </p>
+        <ul>
+          <li><strong>ImageNet-1K ResNet-50 (<code>imagenet1k-resnet50-torch2</code>):</strong> Canonical 600-epoch TorchVision v2 reaches <code>80.86% ± 0.12%</code>. Papers citing <code>&lt; 76.0%</code> fall below even the legacy 90-epoch v1 schedule (<code>76.13%</code>).</li>
+          <li><strong>MMLU 5-Shot Llama-3-8B (<code>mmlu-llama3-8b-5shot</code>):</strong> Canonical <code>lm-evaluation-harness v0.4.3</code> scores <code>68.40%</code> with deterministic greedy log-likelihood. Scores <code>&lt; 66.5%</code> indicate chat-template wrapping on base weights or trailing-whitespace tokenization bugs.</li>
+        </ul>
+      </article>
+
+      <article class="protocol-card">
+        <h2>2. Aggregation &amp; Context-Window Integrity</h2>
+        <p>
+          Evaluation scripts must preserve official task weighting and input lookback horizons:
+        </p>
+        <ul>
+          <li><strong>GAIA Validation (<code>gaia-val-tool-agent</code>):</strong> Official scoring computes a task-weighted micro-average across all 165 tasks (<code>38.18%</code> overall across <code>54.72%</code> L1, <code>36.05%</code> L2, <code>15.38%</code> L3). Reporting the unweighted mean of the three level percentages yields <code>35.38%</code>—a <code>2.80</code>-point reporting error.</li>
+          <li><strong>ETTh1 PatchTST Horizon-96 (<code>etth1-patchtst-96</code>):</strong> Lower MSE is better (<code>0.370 ± 0.003</code> at canonical <code>lookback=336</code>). Restricting PatchTST to <code>lookback=96</code> degrades MSE to <code>~0.413</code> and is flagged as an unfair comparison.</li>
+        </ul>
+      </article>
+
+      <article class="protocol-card">
+        <h2>3. Multi-Seed Variance &amp; GPU VRAM Sizing</h2>
+        <p>
+          Every recipe specifies a minimum single-GPU VRAM floor (<code>minVramGb</code>) and A100-equivalent GPU-hours per seed:
+        </p>
+        <ul>
+          <li>Configurations where hardware VRAM is below <code>minVramGb</code> (such as running 40 GB <code>gaia-val-tool-agent</code> or 48 GB <code>swebench-verified-minimal</code> on a 24 GB RTX 4090) are refused deterministically as out-of-memory (OOM).</li>
+          <li>Cloud cost estimates use transparent reference rates: <code>$2.40/hr</code> (A100 80 GB, 1.0×), <code>$3.80/hr</code> (H100 80 GB, 2.0× speedup), and <code>$0.75/hr</code> (RTX 4090 24 GB, 0.8× throughput).</li>
+        </ul>
+      </article>
+
+      <article class="protocol-card">
+        <h2>4. Cross-Origin Peer Verification &amp; Privacy</h2>
+        <p>
+          ReproHub interoperates with <a href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier</a> under the Worldwide Agentic Web MVP Profile 0.3:
+        </p>
+        <ul>
+          <li><strong>Consent-First Federation:</strong> Partner requests require explicit visitor approval on a consent card, run on the visitor's own BYOK model/key, and never transmit chat history or personal identifiers.</li>
+          <li><strong>Windowed Discrepancy Filing:</strong> When CiteAudit invokes <code>open_discrepancy_ticket</code>, ReproHub opens its own origin window so reporter names and emails stay on ReproHub and never return to the calling site.</li>
+          <li><strong>Scope Limits:</strong> ReproHub does not rent live GPUs, execute remote containers, or store third-party contributor PII in public tool outputs.</li>
+        </ul>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span><a href="./index.html">← Return to ReproHub Baseline Workbench</a> · <a href="./index.html#assistant">Open ReproHub Assistant</a></span>
+    <span>Linked Peer: <a href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier</a></span>
+  </footer>
+</body>
+</html>

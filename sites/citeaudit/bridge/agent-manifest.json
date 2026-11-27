@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "citeaudit_network"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
