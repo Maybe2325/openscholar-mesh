@@ -87,7 +87,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website. You help researchers and reviewers inspect canonical machine learning benchmark baseline recipes, compare claimed scores for evaluation pitfalls, estimate multi-seed GPU compute hours and cloud costs, stage reproduction plans, record verification receipts, and file baseline discrepancy tickets.
+You are the assistant on the {site_name} website. You help researchers and reviewers inspect canonical machine learning benchmark baseline recipes, compare claimed scores for evaluation pitfalls, estimate multi-seed GPU compute hours and cloud costs, stage reproduction plans, record verification receipts, and file baseline discrepancy tickets. Reply in the language the visitor writes in, such as English or Simplified Chinese.
 {grounding_rules}
 How to work:
 - For manuscript citation verification, retracted-paper screening, or checking reported results-table arithmetic, ask citeaudit_network; its bridge shares public citation audit state and results-table verification reads.

@@ -26,6 +26,7 @@ const CALL_BUDGET = 16000;
 globalThis.__CITEAUDIT_PINNED_DATE = "2026-11-27";
 
 const INDEX_HTML = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const POLICIES_HTML = await readFile(new URL("../policies.html", import.meta.url), "utf8");
 globalThis.document = StubDocument.fromHtml(INDEX_HTML, `${BASE}/`);
 globalThis.Option = StubOption;
 
@@ -33,6 +34,17 @@ const { App } = await import("../js/citeaudit-page.js");
 const { registerActions } = await import("../site-actions.js");
 const { AssistantMount } = await import("../site.js");
 const { BridgeActions } = await import("../bridge/bridge-actions.js");
+const {
+  TRANSLATIONS,
+  ID_TEXT_MAP,
+  ID_PLACEHOLDER_MAP,
+  ID_ARIA_LABEL_MAP,
+  LANG_STORAGE_KEY,
+  LANG_CHANGE_EVENT,
+  detectInitialLanguage,
+  getLanguage,
+  setLanguage,
+} = await import("../js/i18n.js");
 
 class AgentifiedSiteTest {
   static async load() {
@@ -1116,6 +1128,189 @@ class AgentifiedSiteTest {
     );
     assert.equal(maxReceipt.result.ok, true);
   }
+
+  static async testI18nDictionaryCompletenessAndAgentLanguageInstruction() {
+    const loaded = await AgentifiedSiteTest.load();
+    const front = loaded.network.getAgentSpec("citeaudit_assistant");
+    assert.ok(
+      front.instructions.includes(
+        "Reply in the language the visitor writes in, such as English or Simplified Chinese."
+      ),
+      "citeaudit_assistant instructions must include multilingual reply guidance."
+    );
+
+    const enKeys = Object.keys(TRANSLATIONS.en).sort();
+    const zhKeys = Object.keys(TRANSLATIONS["zh-CN"]).sort();
+    assert.deepEqual(zhKeys, enKeys, "en and zh-CN translation dictionaries must have identical key sets.");
+    assert.ok(enKeys.length >= 90, "Translation dictionary must cover full workbench and policies UI.");
+
+    for (const key of enKeys) {
+      const enVal = TRANSLATIONS.en[key];
+      const zhVal = TRANSLATIONS["zh-CN"][key];
+      assert.ok(typeof enVal === "string" && enVal.trim().length > 0, `Empty en translation for ${key}`);
+      assert.ok(typeof zhVal === "string" && zhVal.trim().length > 0, `Empty zh-CN translation for ${key}`);
+      assert.ok(!enVal.includes("TODO") && !zhVal.includes("TODO"), `TODO left in ${key}`);
+      assert.match(zhVal, /[\u4e00-\u9fff]/, `zh-CN translation for ${key} must contain Chinese characters`);
+    }
+
+    // Verify every data-i18n* attribute across index.html and policies.html maps to a defined key
+    for (const [pageLabel, html] of [
+      ["index.html", INDEX_HTML],
+      ["policies.html", POLICIES_HTML],
+    ]) {
+      assert.match(html, /id="lang-toggle-btn"/, `${pageLabel} must contain #lang-toggle-btn`);
+      for (const match of html.matchAll(/\sdata-i18n(?:-(?:placeholder|aria-label))?="([^"]+)"/g)) {
+        const key = match[1];
+        assert.ok(
+          Object.hasOwn(TRANSLATIONS.en, key) && Object.hasOwn(TRANSLATIONS["zh-CN"], key),
+          `${pageLabel} references missing i18n key "${key}"`
+        );
+      }
+    }
+
+    // Verify every mapped ID in i18n.js exists in index.html or policies.html
+    const indexStub = StubDocument.fromHtml(INDEX_HTML, `${BASE}/`);
+    const policiesStub = StubDocument.fromHtml(POLICIES_HTML, `${BASE}/policies.html`);
+    for (const map of [ID_TEXT_MAP, ID_PLACEHOLDER_MAP, ID_ARIA_LABEL_MAP]) {
+      for (const [id, key] of Object.entries(map)) {
+        assert.ok(Object.hasOwn(TRANSLATIONS.en, key), `Unmapped key "${key}" for #${id}`);
+        assert.ok(
+          indexStub.knownIds.has(id) || policiesStub.knownIds.has(id),
+          `ID_MAP entry #${id} does not exist in index.html or policies.html`
+        );
+      }
+    }
+
+    // Verify URL param (?lang=zh / ?lang=en) and storage detection priority
+    const mockStore = new Map();
+    const storage = {
+      getItem: (k) => (mockStore.has(k) ? mockStore.get(k) : null),
+      setItem: (k, v) => mockStore.set(k, String(v)),
+    };
+    assert.equal(detectInitialLanguage({ search: "", storage }), "en");
+    assert.equal(detectInitialLanguage({ search: "?lang=zh", storage }), "zh-CN");
+    assert.equal(detectInitialLanguage({ search: "?lang=zh-CN", storage }), "zh-CN");
+    mockStore.set(LANG_STORAGE_KEY, "zh-CN");
+    assert.equal(detectInitialLanguage({ search: "", storage }), "zh-CN");
+    assert.equal(detectInitialLanguage({ search: "?lang=en", storage }), "en");
+  }
+
+  static async testBilingualRoundTripOnWorkbenchAndPolicies() {
+    assert.equal(getLanguage(), "en", "Default language must remain English ('en').");
+    App.page.selectCase("case-vision-distill");
+
+    const registry = await AgentifiedSiteTest.registry();
+    const stateBefore = await AgentifiedSiteTest.readState(registry);
+
+    const prevDocEl = document.documentElement;
+    const prevWindow = globalThis.window;
+    const prevStorage = globalThis.localStorage;
+    const prevCustomEvent = globalThis.CustomEvent;
+
+    const dispatchedEvents = [];
+    const store = new Map();
+    document.documentElement = new StubElement("html");
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    };
+    globalThis.CustomEvent = class {
+      constructor(type, init = {}) {
+        this.type = type;
+        this.detail = init.detail;
+      }
+    };
+    globalThis.window = {
+      dispatchEvent: (evt) => {
+        dispatchedEvents.push(evt);
+        return true;
+      },
+    };
+
+    try {
+      // Switch to Simplified Chinese via setLanguage("zh-CN")
+      assert.equal(setLanguage("zh-CN"), "zh-CN");
+      assert.equal(getLanguage(), "zh-CN");
+      assert.equal(document.documentElement.lang, "zh-CN");
+      assert.equal(document.getElementById("agent-beacon").getAttribute("lang"), "zh-CN");
+      assert.equal(store.get(LANG_STORAGE_KEY), "zh-CN");
+      assert.equal(dispatchedEvents.at(-1)?.type, LANG_CHANGE_EVENT);
+      assert.deepEqual(dispatchedEvents.at(-1)?.detail, { lang: "zh-CN" });
+
+      // Static workbench translations
+      assert.equal(document.getElementById("nav-workbench-link").textContent, "核查工作台");
+      assert.equal(document.getElementById("nav-vault-link").textContent, "私密草稿仓");
+      assert.equal(document.getElementById("nav-dossier-link").textContent, "审查卷宗与签章");
+      assert.equal(document.getElementById("nav-assistant-link").textContent, "智能体助手");
+      assert.equal(document.getElementById("policies-page-link").textContent, "核查准则与隐私");
+      assert.equal(document.getElementById("reprohub-partner-link").textContent, "ReproHub 基准注册库");
+      assert.equal(document.getElementById("case-tab-vision").textContent, "1. 视觉蒸馏 (CVPR)");
+      assert.equal(document.getElementById("case-tab-llm").textContent, "2. 大模型推测路由 (ACL)");
+      assert.equal(document.getElementById("case-tab-agent").textContent, "3. 网页智能体记忆 (ICLR)");
+      assert.equal(document.getElementById("run-bib-check-btn").textContent, "执行确定性引文核查");
+      assert.equal(document.getElementById("run-live-bib-btn").textContent, "实时查询 CrossRef 与 OpenAlex");
+      assert.equal(document.getElementById("run-table-check-btn").textContent, "核查表格算术与粗体标注");
+      assert.equal(document.getElementById("apply-table-btn").textContent, "更新渲染表格");
+      assert.equal(document.getElementById("auditor-name-label").textContent, "审阅人署名");
+      assert.equal(document.getElementById("manuscript-id-label").textContent, "稿件编号");
+      assert.equal(document.getElementById("verdict-label").textContent, "核查结论");
+      assert.equal(document.getElementById("seal-attestation-btn").textContent, "签发 SHA-256 核查签章");
+      assert.equal(document.getElementById("assistant-heading").textContent, "向 CiteAudit 助手提问");
+      assert.match(document.getElementById("finding-summary-input").getAttribute("placeholder"), /例如：/);
+
+      // Dynamic CiteAuditPage panels rendered in Chinese while canonical tool state stays intact
+      assert.match(document.getElementById("bib-summary-banner").textContent, /已核查 4 条 BibTeX/);
+      assert.match(document.getElementById("table-summary-banner").textContent, /检出 2 项定量/);
+      assert.match(document.getElementById("sly-boundary-status").textContent, /数据外发隔离边界已激活/);
+      assert.match(document.getElementById("verdict-select").children[0].textContent, /通过（Pass）/);
+
+      const stateDuringZh = await AgentifiedSiteTest.readState(registry);
+      assert.equal(stateDuringZh.activeCase.manuscriptId, stateBefore.activeCase.manuscriptId);
+      assert.equal(stateDuringZh.activeCase.title, stateBefore.activeCase.title);
+      assert.deepEqual(stateDuringZh.attestations, stateBefore.attestations);
+
+      // Round-trip back to English via #lang-toggle-btn click
+      document.getElementById("lang-toggle-btn").dispatch("click");
+      assert.equal(getLanguage(), "en");
+      assert.equal(document.documentElement.lang, "en");
+      assert.equal(document.getElementById("agent-beacon").getAttribute("lang"), "en");
+      assert.equal(store.get(LANG_STORAGE_KEY), "en");
+      assert.deepEqual(dispatchedEvents.at(-1)?.detail, { lang: "en" });
+
+      assert.equal(document.getElementById("nav-workbench-link").textContent, "Audit Workbench");
+      assert.equal(document.getElementById("case-tab-vision").textContent, "1. Vision Distillation (CVPR)");
+      assert.equal(document.getElementById("run-bib-check-btn").textContent, "Run Deterministic Citation Audit");
+      assert.equal(document.getElementById("run-table-check-btn").textContent, "Audit Table Arithmetic & Boldface");
+      assert.equal(document.getElementById("seal-attestation-btn").textContent, "Seal and Sign Attestation");
+      assert.equal(document.getElementById("assistant-heading").textContent, "Ask CiteAudit");
+      assert.match(document.getElementById("bib-summary-banner").textContent, /Audited 4 BibTeX entries/);
+      assert.match(document.getElementById("table-summary-banner").textContent, /Detected 2 quantitative table discrepancy/);
+      assert.match(document.getElementById("verdict-select").children[0].textContent, /^Pass —/);
+
+      // Also verify full round-trip on policies.html StubDocument
+      const policiesDoc = StubDocument.fromHtml(POLICIES_HTML, `${BASE}/policies.html`);
+      policiesDoc.documentElement = new StubElement("html");
+      setLanguage("zh-CN", policiesDoc);
+      assert.equal(policiesDoc.documentElement.lang, "zh-CN");
+      assert.equal(policiesDoc.getElementById("agent-beacon").getAttribute("lang"), "zh-CN");
+      assert.equal(policiesDoc.getElementById("policies-h1").textContent, "CiteAudit 核查准则与数据外发策略");
+      assert.equal(policiesDoc.getElementById("policies-s4-h2").textContent, "4. CiteAudit 的能力边界（不支持的操作）");
+
+      setLanguage("en", policiesDoc);
+      assert.equal(policiesDoc.documentElement.lang, "en");
+      assert.equal(policiesDoc.getElementById("policies-h1").textContent, "CiteAudit Verification Rubric & Egress Policy");
+      assert.equal(policiesDoc.getElementById("policies-s4-h2").textContent, "4. What CiteAudit Cannot Do");
+
+      // Ensure global active language is restored to English ("en")
+      setLanguage("en", document, { persist: false });
+      assert.equal(getLanguage(), "en");
+    } finally {
+      document.documentElement = prevDocEl;
+      globalThis.window = prevWindow;
+      globalThis.localStorage = prevStorage;
+      globalThis.CustomEvent = prevCustomEvent;
+    }
+  }
 }
 
 test("network is valid, has 2 agents, no demo mode, and keeps grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
@@ -1139,3 +1334,5 @@ test("other chat forms with several actions get the runtime's dialog", Agentifie
 test("the consent card gets focus, and focus then returns to the chat", AgentifiedSiteTest.testConsentFocusesTheCardThenTheChat);
 test("a visitor typing in the page's form keeps focus when a consent card appears", AgentifiedSiteTest.testConsentLeavesFocusInThePage);
 test("an approved irreversible call seals identical SHA-256 certificate to the page form", AgentifiedSiteTest.testApprovedIrreversibleCall);
+test("i18n dictionary has 100% en/zh-CN parity, covers all HTML data-i18n keys, and agent instructions support multilingual replies", AgentifiedSiteTest.testI18nDictionaryCompletenessAndAgentLanguageInstruction);
+test("setLanguage('zh-CN') / setLanguage('en') and #lang-toggle-btn round-trip workbench, policies.html, beacon lang, and openscholar:langchange", AgentifiedSiteTest.testBilingualRoundTripOnWorkbenchAndPolicies);

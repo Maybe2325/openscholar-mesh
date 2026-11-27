@@ -17,8 +17,8 @@
   --border: #d8d2c5;
   --border-strong: #bdb5a4;
   --shadow-paper: 0 1px 3px rgba(24, 34, 45, 0.05), 0 6px 18px rgba(24, 34, 45, 0.03);
-  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -139,6 +139,43 @@ textarea.mono-editor,
   color: var(--primary) !important;
   font-weight: 600 !important;
   font-size: 0.84rem;
+}
+
+.lang-toggle-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.lang-toggle-btn:hover {
+  background: var(--bg-Inset);
+  color: var(--ink);
+  border-color: var(--primary);
+}
+
+.lang-toggle-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lang-toggle-btn.is-zh {
+  background: var(--primary-tint);
+  color: var(--primary);
+  border-color: var(--primary);
 }
 
 /* Main Editorial Container */
@@ -800,7 +837,7 @@ button.btn-remove:hover {
 }
 
 #agent-app {
-  --ns-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ns-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --ns-bg: #ffffff;
   --ns-fg: #18222d;
   --ns-primary: #17594a;

@@ -23,6 +23,12 @@ Open `http://127.0.0.1:8080/` in your browser. Serving Site A on `127.0.0.1` and
 3. Your chat messages and the public/dossier page state read by `website_*` tools are sent directly from your browser to the LLM provider you configure.
 4. When finished on `127.0.0.1` or `localhost`, open **⚙ AI model settings → Advanced settings (optional)**, select **Delete setup**, and **close the browser tab** (an open tab retains its in-memory key until closed).
 
+### Bilingual (`EN / 简体中文`) UI & Chat Support
+
+- Both `index.html` and `policies.html` default to English (`en`) and include an **`EN | 简体中文`** toggle (`#lang-toggle-btn`) in the top navigation bar.
+- Initial language can also be selected via `?lang=zh` (or persisted across pages via `localStorage` key `openscholar_lang`), updating `<html lang>`, `<agent-web-beacon lang>`, and dispatching `openscholar:langchange`.
+- `citeaudit_assistant` replies in the language the visitor writes in (such as English or Simplified Chinese) while grounding every citation, table, dossier, and attestation fact in `website_*` tool receipts.
+
 ## Architecture, Agents & Actions
 
 ### Embedded Agent Network (`citeaudit_network`)
@@ -71,6 +77,7 @@ sites/citeaudit/
   js/bib-verifier.js              Deterministic BibTeX/DOI verifier + optional browser CrossRef/OpenAlex live check
   js/table-auditor.js             Pipe/JSON table parser + arithmetic, delta, weighted-mean, boldface & variance engine
   js/sha256.js                    Deterministic synchronous + Web Crypto SHA-256 hex digest helpers
+  js/i18n.js                      Bilingual (en / zh-CN) dictionary, URL/localStorage switcher, and DOM sync
   js/citeaudit-page.js            Shared CiteAuditPage controller exported as App.page
   site.js                         AssistantMount boot, custom attestation confirmation dialog, and consent focus
   site-actions.js                 Registers the 6 local-only website_* actions

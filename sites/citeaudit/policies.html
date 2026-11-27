@@ -7,21 +7,30 @@
   <meta name="description" content="Verification methodology, citation checks, table arithmetic rules, sly_data local privacy boundary, and cross-origin linking policies for CiteAudit.">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./vendor/agent-web-beacon.js"></script>
+  <script type="module" src="./js/i18n.js"></script>
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-group">
         <a href="./index.html" class="brand-mark">CiteAudit</a>
-        <span class="brand-subtitle">Audit Rubric &amp; Privacy Policy</span>
+        <span id="policies-brand-subtitle" class="brand-subtitle" data-i18n="policies.brandSubtitle">Audit Rubric &amp; Privacy Policy</span>
       </div>
       <div class="header-actions">
-        <nav class="site-nav" aria-label="Secondary navigation">
-          <a href="./index.html#workbench">Back to Workbench</a>
-          <a href="./index.html#assistant">Ask CiteAudit Assistant</a>
-          <a class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
+        <nav id="secondary-nav" class="site-nav" aria-label="Secondary navigation" data-i18n-aria-label="nav.secondaryAria">
+          <a id="policies-nav-back" data-i18n="policies.navBack" href="./index.html#workbench">Back to Workbench</a>
+          <a id="policies-nav-assistant" data-i18n="policies.navAssistant" href="./index.html#assistant">Ask CiteAudit Assistant</a>
+          <a id="reprohub-partner-link" data-i18n="nav.partner" class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
         </nav>
+        <button
+          id="lang-toggle-btn"
+          type="button"
+          class="lang-toggle-btn"
+          data-lang="en"
+          aria-pressed="false"
+          aria-label="Switch language to Simplified Chinese (切换为简体中文)">EN | 简体中文</button>
         <agent-web-beacon
+          id="agent-beacon"
           manifest="./agent-manifest.json"
           sly-fields="manuscriptPrivateDraft,confidentialReviewerNote">
         </agent-web-beacon>
@@ -31,36 +40,36 @@
 
   <main class="page-shell">
     <article class="prose-article">
-      <h1>CiteAudit Verification Rubric &amp; Egress Policy</h1>
-      <p>
+      <h1 id="policies-h1" data-i18n="policies.h1">CiteAudit Verification Rubric &amp; Egress Policy</h1>
+      <p id="policies-lead" data-i18n="policies.lead">
         CiteAudit provides deterministic pre-publication quality checks for machine learning and AI systems manuscripts alongside an optional Bring-Your-Own-Key (BYOK) multi-agent assistant running entirely in your browser.
       </p>
 
-      <h2>1. Bibliography &amp; DOI Verification Rules</h2>
+      <h2 id="policies-s1-h2" data-i18n="policies.s1.h2">1. Bibliography &amp; DOI Verification Rules</h2>
       <ul>
-        <li>Every BibTeX entry must supply <code>title</code>, <code>author</code>, <code>year</code>, <code>booktitle</code>/<code>journal</code>, and a syntactically valid <code>10.xxxx/...</code> DOI.</li>
-        <li>Offline deterministic mode compares entries against CiteAudit's curated scholarly index (`source: "curated-index"`), flagging unregistered placeholder DOIs, publication year drift, author list substitutions, and preprint-vs-journal venue mismatches.</li>
-        <li>Optional browser live verification queries public CrossRef and OpenAlex endpoints directly and tags results with <code>source: "live-crossref"</code> or <code>"live-openalex"</code>.</li>
+        <li id="policies-s1-li1" data-i18n="policies.s1.li1">Every BibTeX entry must supply <code>title</code>, <code>author</code>, <code>year</code>, <code>booktitle</code>/<code>journal</code>, and a syntactically valid <code>10.xxxx/...</code> DOI.</li>
+        <li id="policies-s1-li2" data-i18n="policies.s1.li2">Offline deterministic mode compares entries against CiteAudit's curated scholarly index (`source: "curated-index"`), flagging unregistered placeholder DOIs, publication year drift, author list substitutions, and preprint-vs-journal venue mismatches.</li>
+        <li id="policies-s1-li3" data-i18n="policies.s1.li3">Optional browser live verification queries public CrossRef and OpenAlex endpoints directly and tags results with <code>source: "live-crossref"</code> or <code>"live-openalex"</code>.</li>
       </ul>
 
-      <h2>2. Empirical Results Table &amp; Methodology Rubric</h2>
+      <h2 id="policies-s2-h2" data-i18n="policies.s2.h2">2. Empirical Results Table &amp; Methodology Rubric</h2>
       <ul>
-        <li><strong>Unweighted &amp; Weighted Means:</strong> Stated macro-averages must match sub-column means within <code>±0.02</code> percentage points. Multi-level benchmarks with unequal episode counts (such as GAIA Levels 1/2/3 with <code>n = 53, 86, 26</code>) must distinguish unweighted level averages from episode-weighted overall accuracy.</li>
-        <li><strong>Baseline Deltas:</strong> Stated <code>Δ</code> columns must equal <code>method - baseline</code> within <code>±0.02</code> percentage points.</li>
-        <li><strong>Boldface Claims:</strong> Bolded cells must achieve the true column maximum for higher-is-better metrics (accuracy) or minimum for lower-is-better metrics (latency, API cost).</li>
-        <li><strong>Statistical Rigor:</strong> Reporting <code>±0.00</code> variance across stochastic decoding runs (<code>temperature &gt; 0</code>) or evaluating stochastic training with fewer than 3 seeds triggers a methodology warning.</li>
+        <li><strong id="policies-s2-li1-title" data-i18n="policies.s2.li1.title">Unweighted &amp; Weighted Means:</strong> <span id="policies-s2-li1-body" data-i18n="policies.s2.li1.body">Stated macro-averages must match sub-column means within <code>±0.02</code> percentage points. Multi-level benchmarks with unequal episode counts (such as GAIA Levels 1/2/3 with <code>n = 53, 86, 26</code>) must distinguish unweighted level averages from episode-weighted overall accuracy.</span></li>
+        <li><strong id="policies-s2-li2-title" data-i18n="policies.s2.li2.title">Baseline Deltas:</strong> <span id="policies-s2-li2-body" data-i18n="policies.s2.li2.body">Stated <code>Δ</code> columns must equal <code>method - baseline</code> within <code>±0.02</code> percentage points.</span></li>
+        <li><strong id="policies-s2-li3-title" data-i18n="policies.s2.li3.title">Boldface Claims:</strong> <span id="policies-s2-li3-body" data-i18n="policies.s2.li3.body">Bolded cells must achieve the true column maximum for higher-is-better metrics (accuracy) or minimum for lower-is-better metrics (latency, API cost).</span></li>
+        <li><strong id="policies-s2-li4-title" data-i18n="policies.s2.li4.title">Statistical Rigor:</strong> <span id="policies-s2-li4-body" data-i18n="policies.s2.li4.body">Reporting <code>±0.00</code> variance across stochastic decoding runs (<code>temperature &gt; 0</code>) or evaluating stochastic training with fewer than 3 seeds triggers a methodology warning.</span></li>
       </ul>
 
-      <h2>3. Privacy, BYOK Model Calls &amp; <code>sly_data</code> Boundary</h2>
+      <h2 id="policies-s3-h2" data-i18n="policies.s3.h2">3. Privacy, BYOK Model Calls &amp; <code>sly_data</code> Boundary</h2>
       <ul>
-        <li><strong>Zero-Key Workbench:</strong> Manual citation checks, table audits, dossier edits, and Web Crypto SHA-256 attestations execute locally in your browser without sending data anywhere.</li>
-        <li><strong>BYOK Assistant:</strong> When you configure a provider key in <a href="./index.html#assistant">Ask CiteAudit</a>, your chat messages and the public/dossier state returned by <code>website_*</code> tools are sent directly from your browser to your chosen LLM router.</li>
-        <li><strong>Local Private Vault (<code>sly_data</code>):</strong> Fields declared in <code>sly-fields</code> (<code>manuscriptPrivateDraft</code> and <code>confidentialReviewerNote</code>) remain isolated in local memory. Neither <code>website_get_audit_state</code>, nor <code>bridge/bridge-actions.js</code>, nor partner requests to ReproHub ever include raw private vault text.</li>
-        <li><strong>Cross-Origin Partner Consent:</strong> Calls to <code>ReproHub Baseline Registry</code> (<code>http://localhost:8081/reprohub_network</code>) display a consent card showing the target host and the first 140 characters of the request before any contact occurs.</li>
+        <li><strong id="policies-s3-li1-title" data-i18n="policies.s3.li1.title">Zero-Key Workbench:</strong> <span id="policies-s3-li1-body" data-i18n="policies.s3.li1.body">Manual citation checks, table audits, dossier edits, and Web Crypto SHA-256 attestations execute locally in your browser without sending data anywhere.</span></li>
+        <li><strong id="policies-s3-li2-title" data-i18n="policies.s3.li2.title">BYOK Assistant:</strong> <span id="policies-s3-li2-part1" data-i18n="policies.s3.li2.part1">When you configure a provider key in</span> <a id="policies-assistant-inline-link" data-i18n="nav.assistant" href="./index.html#assistant">Ask CiteAudit</a><span id="policies-s3-li2-part2" data-i18n="policies.s3.li2.part2">, your chat messages and the public/dossier state returned by <code>website_*</code> tools are sent directly from your browser to your chosen LLM router.</span></li>
+        <li><strong id="policies-s3-li3-title" data-i18n="policies.s3.li3.title">Local Private Vault (<code>sly_data</code>):</strong> <span id="policies-s3-li3-body" data-i18n="policies.s3.li3.body">Fields declared in <code>sly-fields</code> (<code>manuscriptPrivateDraft</code> and <code>confidentialReviewerNote</code>) remain isolated in local memory. Neither <code>website_get_audit_state</code>, nor <code>bridge/bridge-actions.js</code>, nor partner requests to ReproHub ever include raw private vault text.</span></li>
+        <li><strong id="policies-s3-li4-title" data-i18n="policies.s3.li4.title">Cross-Origin Partner Consent:</strong> <span id="policies-s3-li4-body" data-i18n="policies.s3.li4.body">Calls to <code>ReproHub Baseline Registry</code> (<code>http://localhost:8081/reprohub_network</code>) display a consent card showing the target host and the first 140 characters of the request before any contact occurs.</span></li>
       </ul>
 
-      <h2>4. What CiteAudit Cannot Do</h2>
-      <p>
+      <h2 id="policies-s4-h2" data-i18n="policies.s4.h2">4. What CiteAudit Cannot Do</h2>
+      <p id="policies-s4-p" data-i18n="policies.s4.p">
         CiteAudit cannot parse uploaded PDF binaries, execute GPU model training jobs, modify external publisher registries, render editorial accept/reject decisions, or submit tickets on external sites without your interactive confirmation.
       </p>
     </article>

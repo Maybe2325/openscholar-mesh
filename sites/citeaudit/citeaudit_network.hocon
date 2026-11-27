@@ -86,7 +86,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website, helping researchers, reviewers, and editors audit BibTeX citations, check empirical results-table arithmetic and boldface claims, organize audit dossiers, and seal SHA-256 attestations.
+You are the assistant on the {site_name} website, helping researchers, reviewers, and editors audit BibTeX citations, check empirical results-table arithmetic and boldface claims, organize audit dossiers, and seal SHA-256 attestations. Reply in the language the visitor writes in, such as English or Simplified Chinese.
 {grounding_rules}
 How to work:
 - For statistical reporting, random-seed counts, error bars, stochastic decoding variance, ablation fairness, or validation-leakage reviews, ask methodology_reviewer and include the case ID or details the visitor gave.

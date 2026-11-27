@@ -7,6 +7,7 @@
   <meta name="description" content="Canonical evaluation harness standards, baseline pitfall taxonomy, multi-seed hardware sizing rules, and cross-origin verification protocol for ReproHub.">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./vendor/agent-web-beacon.js"></script>
+  <script type="module" src="./js/i18n.js"></script>
 </head>
 <body>
   <header class="site-topbar">
@@ -14,15 +15,16 @@
       <a class="brand-lockup" href="./index.html">
         <span class="brand-mark" aria-hidden="true">RH</span>
         <span class="brand-title">ReproHub</span>
-        <span class="brand-subtitle">Baseline &amp; Compute Registry</span>
+        <span id="brand-subtitle" class="brand-subtitle" data-i18n="nav.brandSubtitle">Baseline &amp; Compute Registry</span>
       </a>
-      <nav class="topbar-nav" aria-label="Primary">
-        <a href="./index.html#catalog-section">Baselines</a>
-        <a href="./index.html#estimator-section">Compute Estimator</a>
-        <a href="./index.html#workspace-section">Reproduction Plan</a>
-        <a href="./guidelines.html" aria-current="page">Guidelines</a>
-        <a href="./index.html#assistant">Assistant</a>
-        <a class="partner-nav-link" href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier ↗</a>
+      <nav id="primary-nav" class="topbar-nav" aria-label="Primary" data-i18n-aria-label="nav.primaryAria">
+        <a id="nav-baselines" href="./index.html#catalog-section" data-i18n="nav.baselines">Baselines</a>
+        <a id="nav-estimator" href="./index.html#estimator-section" data-i18n="nav.estimator">Compute Estimator</a>
+        <a id="nav-workspace" href="./index.html#workspace-section" data-i18n="nav.workspace">Reproduction Plan</a>
+        <a id="guidelines-link" href="./guidelines.html" aria-current="page" data-i18n="nav.guidelines">Guidelines</a>
+        <a id="nav-assistant" href="./index.html#assistant" data-i18n="nav.assistant">Assistant</a>
+        <a id="citeaudit-partner-link" class="partner-nav-link" href="http://127.0.0.1:8080/" data-i18n="nav.partner">CiteAudit Scholarly Verifier ↗</a>
+        <button id="lang-toggle-btn" type="button" class="lang-toggle-btn" data-active-lang="en" aria-pressed="false" aria-label="Switch language to Simplified Chinese (切换为简体中文)">EN | 简体中文</button>
       </nav>
       <div class="topbar-beacon">
         <agent-web-beacon manifest="./agent-manifest.json"></agent-web-beacon>
@@ -32,63 +34,63 @@
 
   <main class="page-shell">
     <section class="hero-header" aria-labelledby="guidelines-main-heading">
-      <h1 id="guidelines-main-heading">Reproducibility &amp; Canonical Baseline Reporting Protocol</h1>
+      <h1 id="guidelines-main-heading" data-i18n="guidelines.heading">Reproducibility &amp; Canonical Baseline Reporting Protocol</h1>
       <p class="hero-lead">
-        ReproHub standardizes how machine learning baselines are cited, reproduced, and audited across Vision, Large Language Models, Agentic Web harnesses, NLP, Software Engineering, and Time-Series forecasting. Use our <a href="./index.html">interactive workbench</a> or <a href="./index.html#assistant">embedded assistant</a> to audit claims before submission.
+        <span data-i18n="guidelines.leadPrefix">ReproHub standardizes how machine learning baselines are cited, reproduced, and audited across Vision, Large Language Models, Agentic Web harnesses, NLP, Software Engineering, and Time-Series forecasting. Use our </span><a href="./index.html" data-i18n="guidelines.leadWorkbenchLink">interactive workbench</a><span data-i18n="guidelines.leadMid"> or </span><a href="./index.html#assistant" data-i18n="guidelines.leadAssistantLink">embedded assistant</a><span data-i18n="guidelines.leadSuffix"> to audit claims before submission.</span>
       </p>
     </section>
 
     <div class="prose-grid">
       <article class="protocol-card">
-        <h2>1. Training Schedule &amp; Prompt Parity</h2>
-        <p>
+        <h2 id="guidelines-c1-heading" data-i18n="guidelines.c1Heading">1. Training Schedule &amp; Prompt Parity</h2>
+        <p id="guidelines-c1-intro" data-i18n="guidelines.c1Intro">
           Comparing a modern regularization schedule against a legacy baseline inflates apparent algorithmic gains. ReproHub flags known under-tuned baselines automatically:
         </p>
         <ul>
-          <li><strong>ImageNet-1K ResNet-50 (<code>imagenet1k-resnet50-torch2</code>):</strong> Canonical 600-epoch TorchVision v2 reaches <code>80.86% ± 0.12%</code>. Papers citing <code>&lt; 76.0%</code> fall below even the legacy 90-epoch v1 schedule (<code>76.13%</code>).</li>
-          <li><strong>MMLU 5-Shot Llama-3-8B (<code>mmlu-llama3-8b-5shot</code>):</strong> Canonical <code>lm-evaluation-harness v0.4.3</code> scores <code>68.40%</code> with deterministic greedy log-likelihood. Scores <code>&lt; 66.5%</code> indicate chat-template wrapping on base weights or trailing-whitespace tokenization bugs.</li>
+          <li><strong><span data-i18n="guidelines.c1Item1Label">ImageNet-1K ResNet-50 (</span><code>imagenet1k-resnet50-torch2</code><span data-i18n="guidelines.c1Item1Mid1">): Canonical 600-epoch TorchVision v2 reaches </span></strong><code>80.86% ± 0.12%</code><span data-i18n="guidelines.c1Item1Mid2">. Papers citing </span><code>&lt; 76.0%</code><span data-i18n="guidelines.c1Item1Mid3"> fall below even the legacy 90-epoch v1 schedule (</span><code>76.13%</code><span data-i18n="guidelines.c1Item1End">).</span></li>
+          <li><strong><span data-i18n="guidelines.c1Item2Label">MMLU 5-Shot Llama-3-8B (</span><code>mmlu-llama3-8b-5shot</code><span data-i18n="guidelines.c1Item2Mid1">): Canonical </span></strong><code>lm-evaluation-harness v0.4.3</code><span data-i18n="guidelines.c1Item2Mid2"> scores </span><code>68.40%</code><span data-i18n="guidelines.c1Item2Mid3"> with deterministic greedy log-likelihood. Scores </span><code>&lt; 66.5%</code><span data-i18n="guidelines.c1Item2End"> indicate chat-template wrapping on base weights or trailing-whitespace tokenization bugs.</span></li>
         </ul>
       </article>
 
       <article class="protocol-card">
-        <h2>2. Aggregation &amp; Context-Window Integrity</h2>
-        <p>
+        <h2 id="guidelines-c2-heading" data-i18n="guidelines.c2Heading">2. Aggregation &amp; Context-Window Integrity</h2>
+        <p id="guidelines-c2-intro" data-i18n="guidelines.c2Intro">
           Evaluation scripts must preserve official task weighting and input lookback horizons:
         </p>
         <ul>
-          <li><strong>GAIA Validation (<code>gaia-val-tool-agent</code>):</strong> Official scoring computes a task-weighted micro-average across all 165 tasks (<code>38.18%</code> overall across <code>54.72%</code> L1, <code>36.05%</code> L2, <code>15.38%</code> L3). Reporting the unweighted mean of the three level percentages yields <code>35.38%</code>—a <code>2.80</code>-point reporting error.</li>
-          <li><strong>ETTh1 PatchTST Horizon-96 (<code>etth1-patchtst-96</code>):</strong> Lower MSE is better (<code>0.370 ± 0.003</code> at canonical <code>lookback=336</code>). Restricting PatchTST to <code>lookback=96</code> degrades MSE to <code>~0.413</code> and is flagged as an unfair comparison.</li>
+          <li><strong><span data-i18n="guidelines.c2Item1Label">GAIA Validation (</span><code>gaia-val-tool-agent</code><span data-i18n="guidelines.c2Item1Mid1">): Official scoring computes a task-weighted micro-average across all 165 tasks (</span></strong><code>38.18%</code><span data-i18n="guidelines.c2Item1Mid2"> overall across </span><code>54.72%</code><span data-i18n="guidelines.c2Item1Mid3"> L1, </span><code>36.05%</code><span data-i18n="guidelines.c2Item1Mid4"> L2, </span><code>15.38%</code><span data-i18n="guidelines.c2Item1Mid5"> L3). Reporting the unweighted mean of the three level percentages yields </span><code>35.38%</code><span data-i18n="guidelines.c2Item1Mid6">—a </span><code>2.80</code><span data-i18n="guidelines.c2Item1End">-point reporting error.</span></li>
+          <li><strong><span data-i18n="guidelines.c2Item2Label">ETTh1 PatchTST Horizon-96 (</span><code>etth1-patchtst-96</code><span data-i18n="guidelines.c2Item2Mid1">): Lower MSE is better (</span></strong><code>0.370 ± 0.003</code><span data-i18n="guidelines.c2Item2Mid2"> at canonical </span><code>lookback=336</code><span data-i18n="guidelines.c2Item2Mid3">). Restricting PatchTST to </span><code>lookback=96</code><span data-i18n="guidelines.c2Item2Mid4"> degrades MSE to </span><code>~0.413</code><span data-i18n="guidelines.c2Item2End"> and is flagged as an unfair comparison.</span></li>
         </ul>
       </article>
 
       <article class="protocol-card">
-        <h2>3. Multi-Seed Variance &amp; GPU VRAM Sizing</h2>
+        <h2 id="guidelines-c3-heading" data-i18n="guidelines.c3Heading">3. Multi-Seed Variance &amp; GPU VRAM Sizing</h2>
         <p>
-          Every recipe specifies a minimum single-GPU VRAM floor (<code>minVramGb</code>) and A100-equivalent GPU-hours per seed:
+          <span data-i18n="guidelines.c3IntroPrefix">Every recipe specifies a minimum single-GPU VRAM floor (</span><code>minVramGb</code><span data-i18n="guidelines.c3IntroSuffix">) and A100-equivalent GPU-hours per seed:</span>
         </p>
         <ul>
-          <li>Configurations where hardware VRAM is below <code>minVramGb</code> (such as running 40 GB <code>gaia-val-tool-agent</code> or 48 GB <code>swebench-verified-minimal</code> on a 24 GB RTX 4090) are refused deterministically as out-of-memory (OOM).</li>
-          <li>Cloud cost estimates use transparent reference rates: <code>$2.40/hr</code> (A100 80 GB, 1.0×), <code>$3.80/hr</code> (H100 80 GB, 2.0× speedup), and <code>$0.75/hr</code> (RTX 4090 24 GB, 0.8× throughput).</li>
+          <li><span data-i18n="guidelines.c3Item1Prefix">Configurations where hardware VRAM is below </span><code>minVramGb</code><span data-i18n="guidelines.c3Item1Mid1"> (such as running 40 GB </span><code>gaia-val-tool-agent</code><span data-i18n="guidelines.c3Item1Mid2"> or 48 GB </span><code>swebench-verified-minimal</code><span data-i18n="guidelines.c3Item1End"> on a 24 GB RTX 4090) are refused deterministically as out-of-memory (OOM).</span></li>
+          <li><span data-i18n="guidelines.c3Item2Prefix">Cloud cost estimates use transparent reference rates: </span><code>$2.40/hr</code><span data-i18n="guidelines.c3Item2Mid1"> (A100 80 GB, 1.0×), </span><code>$3.80/hr</code><span data-i18n="guidelines.c3Item2Mid2"> (H100 80 GB, 2.0× speedup), and </span><code>$0.75/hr</code><span data-i18n="guidelines.c3Item2End"> (RTX 4090 24 GB, 0.8× throughput).</span></li>
         </ul>
       </article>
 
       <article class="protocol-card">
-        <h2>4. Cross-Origin Peer Verification &amp; Privacy</h2>
+        <h2 id="guidelines-c4-heading" data-i18n="guidelines.c4Heading">4. Cross-Origin Peer Verification &amp; Privacy</h2>
         <p>
-          ReproHub interoperates with <a href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier</a> under the Worldwide Agentic Web MVP Profile 0.3:
+          <span data-i18n="guidelines.c4IntroPrefix">ReproHub interoperates with </span><a href="http://127.0.0.1:8080/" data-i18n="guidelines.c4IntroPartner">CiteAudit Scholarly Verifier</a><span data-i18n="guidelines.c4IntroSuffix"> under the Worldwide Agentic Web MVP Profile 0.3:</span>
         </p>
         <ul>
-          <li><strong>Consent-First Federation:</strong> Partner requests require explicit visitor approval on a consent card, run on the visitor's own BYOK model/key, and never transmit chat history or personal identifiers.</li>
-          <li><strong>Windowed Discrepancy Filing:</strong> When CiteAudit invokes <code>open_discrepancy_ticket</code>, ReproHub opens its own origin window so reporter names and emails stay on ReproHub and never return to the calling site.</li>
-          <li><strong>Scope Limits:</strong> ReproHub does not rent live GPUs, execute remote containers, or store third-party contributor PII in public tool outputs.</li>
+          <li><strong data-i18n="guidelines.c4Item1Lead">Consent-First Federation:</strong><span data-i18n="guidelines.c4Item1Body"> Partner requests require explicit visitor approval on a consent card, run on the visitor's own BYOK model/key, and never transmit chat history or personal identifiers.</span></li>
+          <li><strong data-i18n="guidelines.c4Item2Lead">Windowed Discrepancy Filing:</strong><span data-i18n="guidelines.c4Item2Prefix"> When CiteAudit invokes </span><code>open_discrepancy_ticket</code><span data-i18n="guidelines.c4Item2Suffix">, ReproHub opens its own origin window so reporter names and emails stay on ReproHub and never return to the calling site.</span></li>
+          <li><strong data-i18n="guidelines.c4Item3Lead">Scope Limits:</strong><span data-i18n="guidelines.c4Item3Body"> ReproHub does not rent live GPUs, execute remote containers, or store third-party contributor PII in public tool outputs.</span></li>
         </ul>
       </article>
     </div>
   </main>
 
   <footer class="site-footer">
-    <span><a href="./index.html">← Return to ReproHub Baseline Workbench</a> · <a href="./index.html#assistant">Open ReproHub Assistant</a></span>
-    <span>Linked Peer: <a href="http://127.0.0.1:8080/">CiteAudit Scholarly Verifier</a></span>
+    <span><a id="footer-return-workbench" href="./index.html" data-i18n="footer.returnWorkbench">← Return to ReproHub Baseline Workbench</a> · <a id="footer-open-assistant" href="./index.html#assistant" data-i18n="footer.openAssistant">Open ReproHub Assistant</a></span>
+    <span><span id="footer-peer-prefix" data-i18n="footer.linkedPeerPrefix">Linked Peer: </span><a id="footer-partner-link" href="http://127.0.0.1:8080/" data-i18n="footer.partnerLink">CiteAudit Scholarly Verifier</a></span>
   </footer>
 </body>
 </html>

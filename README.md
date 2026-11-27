@@ -1,7 +1,9 @@
 # OpenScholar Mesh
 
+**[English](README.md) | [简体中文](README.zh-CN.md)**
+
 **Cross-Origin Agentic Paper Verification, Reproducibility Registry & `<agent-web-beacon>` Community Component**  
-*Built for [The Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) · Conforms to [Worldwide Agentic Web MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) · Licensed under Apache-2.0*
+*Built for [The Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) · Conforms to [Worldwide Agentic Web MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) · Bilingual UI (`English` / `简体中文`) · Licensed under Apache-2.0*
 
 ---
 

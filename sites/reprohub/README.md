@@ -1,6 +1,6 @@
 # ReproHub Baseline Registry (`sites/reprohub`)
 
-**ReproHub** is an open agentic website (Worldwide Agentic Web **MVP Profile 0.3**) that pairs a standalone zero-key ML reproducibility workbench with a grounded in-browser Neuro SAN assistant (`reprohub_network`) and a cross-origin action bridge linked to **CiteAudit Scholarly Verifier**.
+**ReproHub** is an open agentic website (Worldwide Agentic Web **MVP Profile 0.3**) that pairs a standalone zero-key ML reproducibility workbench with a grounded in-browser Neuro SAN assistant (`reprohub_network`) and a cross-origin action bridge linked to **CiteAudit Scholarly Verifier**. Both the web UI (`EN | 简体中文` header toggle) and the embedded assistant support **English** and **Simplified Chinese (`zh-CN`)** seamlessly.
 
 ## Running Locally
 

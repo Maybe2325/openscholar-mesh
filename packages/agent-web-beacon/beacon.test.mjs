@@ -7,6 +7,7 @@ import {
   evaluateMvpReadiness,
   buildPeerLinkSnippet,
   probeArtifactHeaders,
+  resolveBeaconLang,
 } from "./agent-web-beacon.js";
 
 function createSampleManifest(overrides = {}) {
@@ -113,7 +114,12 @@ test("1. Node 22 import guard: module loads cleanly without HTMLElement or custo
   assert.equal(typeof HTMLElement, "undefined");
   assert.equal(typeof customElements, "undefined");
   assert.equal(typeof AgentWebBeacon, "function");
-  assert.deepEqual(AgentWebBeacon.observedAttributes, ["manifest", "label", "sly-fields"]);
+  assert.deepEqual(AgentWebBeacon.observedAttributes, [
+    "manifest",
+    "label",
+    "sly-fields",
+    "lang",
+  ]);
 });
 
 test("2. parseManifestSummary extracts manifest metadata when network JSON is omitted", () => {
@@ -615,4 +621,412 @@ test("15. AgentWebBeacon renders accessible Shadow DOM drawer (role=dialog, aria
   assert.equal(closedDrawer.getAttribute("aria-hidden"), "true");
   beacon.disconnectedCallback();
 });
+
+test("16. resolveBeaconLang keeps English default and resolves zh / zh-CN / zh-Hans + documentElement.lang fallback", () => {
+  // Default "en" when unset or "en"
+  assert.equal(resolveBeaconLang(null, ""), "en");
+  assert.equal(resolveBeaconLang(undefined, "en"), "en");
+  assert.equal(resolveBeaconLang("en", "zh-CN"), "en");
+  assert.equal(resolveBeaconLang("fr", "zh-CN"), "en");
+
+  // Explicit Chinese attribute variants
+  assert.equal(resolveBeaconLang("zh", ""), "zh-CN");
+  assert.equal(resolveBeaconLang("zh-CN", ""), "zh-CN");
+  assert.equal(resolveBeaconLang("zh-Hans", ""), "zh-CN");
+  assert.equal(resolveBeaconLang("ZH-cn", "en"), "zh-CN");
+
+  // Fallback to <html lang> when element lang attribute is omitted
+  assert.equal(resolveBeaconLang(null, "zh"), "zh-CN");
+  assert.equal(resolveBeaconLang(null, "zh-CN"), "zh-CN");
+  assert.equal(resolveBeaconLang("", "zh-Hans-CN"), "zh-CN");
+});
+
+test("17. AgentWebBeacon renders Simplified Chinese badge, tabs, KV labels, gates, CORS button, copy buttons, and 需检查 warning when lang=zh-CN", async (t) => {
+  class StubNode {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.className = "";
+      this.attrs = new Map();
+      this.children = [];
+      this.listeners = new Map();
+      this.focused = false;
+      this.text = "";
+    }
+    setAttribute(k, v) {
+      this.attrs.set(k, String(v));
+    }
+    getAttribute(k) {
+      return this.attrs.has(k) ? this.attrs.get(k) : null;
+    }
+    addEventListener(type, fn) {
+      this.listeners.set(type, fn);
+    }
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    }
+    replaceChildren(...nodes) {
+      this.children = nodes.filter(Boolean);
+    }
+    focus() {
+      this.focused = true;
+    }
+    textContentDeep() {
+      if (this.tagName === "#TEXT") return this.text;
+      return this.children.map((c) => c.textContentDeep()).join(" ");
+    }
+    findAll(pred, acc = []) {
+      if (pred(this)) acc.push(this);
+      for (const c of this.children) c.findAll(pred, acc);
+      return acc;
+    }
+    querySelector(sel) {
+      if (sel.startsWith(".")) {
+        const cls = sel.slice(1);
+        return (
+          this.findAll((n) => String(n.className || "").split(/\s+/).includes(cls))[0] || null
+        );
+      }
+      return null;
+    }
+    getElementById(id) {
+      return this.findAll((n) => n.getAttribute("id") === id)[0] || null;
+    }
+  }
+
+  const prevDoc = globalThis.document;
+  const prevLoc = globalThis.location;
+  const prevFetch = globalThis.fetch;
+
+  t.after(() => {
+    globalThis.document = prevDoc;
+    globalThis.location = prevLoc;
+    globalThis.fetch = prevFetch;
+  });
+
+  globalThis.document = {
+    documentElement: { lang: "en" },
+    createElement: (tag) => new StubNode(tag),
+    createTextNode: (str) => {
+      const n = new StubNode("#text");
+      n.text = String(str);
+      return n;
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.location = new URL("http://127.0.0.1:8080/index.html");
+
+  let activeManifest = createSampleManifest();
+  const network = createMultiAgentNetwork();
+  const bridgeManifest = {
+    networks: [{ name: "citeaudit_network" }],
+    actions: { version: 1, module: "./bridge-actions.js" },
+  };
+
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    const body = u.pathname.endsWith("/bridge/agent-manifest.json")
+      ? bridgeManifest
+      : u.pathname.endsWith("/citeaudit_network.network.json")
+        ? network
+        : activeManifest;
+    return {
+      ok: true,
+      status: 200,
+      headers: new Map([["access-control-allow-origin", "*"]]),
+      json: async () => body,
+    };
+  };
+
+  const shadowRoot = new StubNode("shadow-root");
+  class ZhBeacon extends AgentWebBeacon {
+    constructor() {
+      super();
+      this.isConnected = true;
+      this._attrs = new Map([
+        ["manifest", "./agent-manifest.json"],
+        ["lang", "zh-CN"],
+        ["sly-fields", "manuscriptPrivateDraft,reviewerConfidentialNotes"],
+      ]);
+    }
+    attachShadow() {
+      return shadowRoot;
+    }
+    getAttribute(name) {
+      return this._attrs.get(name) ?? null;
+    }
+    setAttribute(name, val) {
+      const oldVal = this.getAttribute(name);
+      this._attrs.set(name, String(val));
+      this.attributeChangedCallback(name, oldVal, String(val));
+    }
+  }
+
+  const beacon = new ZhBeacon();
+  beacon.connectedCallback();
+  await new Promise((r) => setTimeout(r, 25));
+
+  const triggerText = shadowRoot.querySelector(".beacon-trigger").textContentDeep();
+  assert.ok(triggerText.includes("智能体网络 · MVP 0.3"));
+  assert.ok(triggerText.includes("就绪"));
+  assert.ok(triggerText.includes("2 智能体 · 1 伙伴站"));
+
+  beacon.toggleDrawer(true);
+  await new Promise((r) => setTimeout(r, 25));
+
+  const drawerText = shadowRoot.getElementById("beacon-inspector-drawer").textContentDeep();
+  assert.ok(drawerText.includes("关闭 · Esc"));
+  assert.ok(drawerText.includes("EN / 中文"));
+  assert.ok(drawerText.includes("1. 网络拓扑"));
+  assert.ok(drawerText.includes("2. 安全门禁"));
+  assert.ok(drawerText.includes("3. 跨域自检"));
+  assert.ok(drawerText.includes("4. 互联与隐私"));
+  assert.ok(drawerText.includes("站点品牌"));
+  assert.ok(drawerText.includes("网络标识"));
+  assert.ok(drawerText.includes("入口智能体"));
+  assert.ok(drawerText.includes("默认模型"));
+  assert.ok(drawerText.includes("默认推理路由"));
+  assert.ok(drawerText.includes("步数上限与 CRUSE"));
+  assert.ok(drawerText.includes("内部专家智能体"));
+  assert.ok(drawerText.includes("远程协作伙伴站网络"));
+  assert.ok(drawerText.includes("只读无副作用检查"));
+  assert.ok(drawerText.includes("可逆页面状态变更"));
+  assert.ok(drawerText.includes("强制人工确认安全门禁"));
+  assert.ok(drawerText.includes("运行跨域与发现文件实时自检"));
+  assert.ok(drawerText.includes("复制 JSON"));
+  assert.ok(drawerText.includes("复制 HOCON"));
+  assert.ok(drawerText.includes("manuscriptPrivateDraft（仅限本地）"));
+  assert.ok(drawerText.includes("零遥测追踪 · 仅读取本站公开静态发现文件"));
+
+  // Verify copy button changes to "已复制"
+  await beacon._copyText("manifest", "{}");
+  const copiedText = shadowRoot.getElementById("beacon-inspector-drawer").textContentDeep();
+  assert.ok(copiedText.includes("已复制"));
+
+  // Verify non-ready manifest renders "需检查" on badge pill
+  activeManifest = createSampleManifest({
+    peer_policy: { mode: "open", deny_origins: [] },
+  });
+  await beacon.refreshSiteMetadata();
+  const warnTriggerText = shadowRoot.querySelector(".beacon-trigger").textContentDeep();
+  assert.ok(warnTriggerText.includes("需检查"));
+
+  beacon.disconnectedCallback();
+});
+
+test("18. AgentWebBeacon supports live language switching via html[lang], openscholar:langchange event, EN/中文 drawer toggle, and lang attribute", async (t) => {
+  const winListeners = new Map();
+  const dispatchedEvents = [];
+
+  class StubNode {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.className = "";
+      this.attrs = new Map();
+      this.children = [];
+      this.listeners = new Map();
+      this.focused = false;
+      this.text = "";
+    }
+    setAttribute(k, v) {
+      this.attrs.set(k, String(v));
+    }
+    getAttribute(k) {
+      return this.attrs.has(k) ? this.attrs.get(k) : null;
+    }
+    addEventListener(type, fn) {
+      this.listeners.set(type, fn);
+    }
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    }
+    replaceChildren(...nodes) {
+      this.children = nodes.filter(Boolean);
+    }
+    focus() {
+      this.focused = true;
+    }
+    textContentDeep() {
+      if (this.tagName === "#TEXT") return this.text;
+      return this.children.map((c) => c.textContentDeep()).join(" ");
+    }
+    findAll(pred, acc = []) {
+      if (pred(this)) acc.push(this);
+      for (const c of this.children) c.findAll(pred, acc);
+      return acc;
+    }
+    querySelector(sel) {
+      if (sel.startsWith(".")) {
+        const cls = sel.slice(1);
+        return (
+          this.findAll((n) => String(n.className || "").split(/\s+/).includes(cls))[0] || null
+        );
+      }
+      return null;
+    }
+    getElementById(id) {
+      return this.findAll((n) => n.getAttribute("id") === id)[0] || null;
+    }
+  }
+
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevLoc = globalThis.location;
+  const prevFetch = globalThis.fetch;
+
+  t.after(() => {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.location = prevLoc;
+    globalThis.fetch = prevFetch;
+  });
+
+  globalThis.document = {
+    documentElement: { lang: "en" },
+    createElement: (tag) => new StubNode(tag),
+    createTextNode: (str) => {
+      const n = new StubNode("#text");
+      n.text = String(str);
+      return n;
+    },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.window = {
+    addEventListener(type, fn) {
+      const list = winListeners.get(type) || [];
+      list.push(fn);
+      winListeners.set(type, list);
+    },
+    removeEventListener(type, fn) {
+      const list = winListeners.get(type) || [];
+      winListeners.set(
+        type,
+        list.filter((h) => h !== fn)
+      );
+    },
+    dispatchEvent(evt) {
+      dispatchedEvents.push(evt);
+      const list = winListeners.get(evt.type) || [];
+      for (const fn of list) fn(evt);
+      return true;
+    },
+  };
+  globalThis.location = new URL("http://127.0.0.1:8080/index.html");
+
+  const manifest = createSampleManifest();
+  const network = createMultiAgentNetwork();
+  globalThis.fetch = async (url) => {
+    const u = new URL(url);
+    const body = u.pathname.endsWith("/citeaudit_network.network.json") ? network : manifest;
+    return {
+      ok: true,
+      status: 200,
+      headers: new Map([["access-control-allow-origin", "*"]]),
+      json: async () => body,
+    };
+  };
+
+  const shadowRoot = new StubNode("shadow-root");
+  class LiveBeacon extends AgentWebBeacon {
+    constructor() {
+      super();
+      this.isConnected = true;
+      this._attrs = new Map([["manifest", "./agent-manifest.json"]]);
+    }
+    attachShadow() {
+      return shadowRoot;
+    }
+    getAttribute(name) {
+      return this._attrs.get(name) ?? null;
+    }
+    setAttribute(name, val) {
+      const oldVal = this.getAttribute(name);
+      this._attrs.set(name, String(val));
+      this.attributeChangedCallback(name, oldVal, String(val));
+    }
+  }
+
+  const beacon = new LiveBeacon();
+  beacon.connectedCallback();
+  await new Promise((r) => setTimeout(r, 25));
+
+  // 1. Default is English
+  assert.equal(beacon.lang, "en");
+  assert.ok(shadowRoot.querySelector(".beacon-trigger").textContentDeep().includes("Ready"));
+
+  // 2. Host page dispatches "openscholar:langchange" -> live switch to zh-CN
+  globalThis.window.dispatchEvent(
+    new CustomEvent("openscholar:langchange", { detail: { lang: "zh-CN" } })
+  );
+  assert.equal(beacon.lang, "zh-CN");
+  assert.ok(shadowRoot.querySelector(".beacon-trigger").textContentDeep().includes("就绪"));
+  assert.ok(
+    shadowRoot.getElementById("beacon-inspector-drawer").textContentDeep().includes("1. 网络拓扑")
+  );
+
+  // 3. Clicking the Drawer header EN / 中文 toggle button switches back to "en" and dispatches event
+  beacon.toggleDrawer(true);
+  await new Promise((r) => setTimeout(r, 25));
+  dispatchedEvents.length = 0;
+
+  const langBtn = shadowRoot.querySelector(".lang-btn");
+  assert.ok(langBtn);
+  assert.equal(langBtn.textContentDeep(), "EN / 中文");
+  const clickFn = langBtn.listeners.get("click");
+  assert.equal(typeof clickFn, "function");
+  clickFn();
+
+  assert.equal(beacon.lang, "en");
+  assert.equal(dispatchedEvents.length, 1);
+  assert.equal(dispatchedEvents[0].type, "openscholar:langchange");
+  assert.equal(dispatchedEvents[0].detail.lang, "en");
+  assert.ok(shadowRoot.querySelector(".beacon-trigger").textContentDeep().includes("Ready"));
+  assert.ok(
+    shadowRoot.getElementById("beacon-inspector-drawer").textContentDeep().includes("Close · Esc")
+  );
+
+  // 4. Clicking EN / 中文 toggle again switches to "zh-CN" and dispatches event
+  const langBtn2 = shadowRoot.querySelector(".lang-btn");
+  langBtn2.listeners.get("click")();
+  assert.equal(beacon.lang, "zh-CN");
+  assert.equal(dispatchedEvents[1].detail.lang, "zh-CN");
+  assert.ok(
+    shadowRoot.getElementById("beacon-inspector-drawer").textContentDeep().includes("关闭 · Esc")
+  );
+
+  // 5. Explicit setAttribute("lang", "en") switches back to English
+  beacon.setAttribute("lang", "en");
+  assert.equal(beacon.lang, "en");
+  assert.ok(shadowRoot.querySelector(".beacon-trigger").textContentDeep().includes("Ready"));
+
+  beacon.disconnectedCallback();
+  assert.deepEqual(winListeners.get("openscholar:langchange"), []);
+
+  // 6. Unattributed <agent-web-beacon> inherits <html lang="zh-CN"> automatically
+  globalThis.document.documentElement.lang = "zh-CN";
+  const shadowRootZhHtml = new StubNode("shadow-root");
+  class HtmlInheritedBeacon extends AgentWebBeacon {
+    constructor() {
+      super();
+      this.isConnected = true;
+      this._attrs = new Map([["manifest", "./agent-manifest.json"]]);
+    }
+    attachShadow() {
+      return shadowRootZhHtml;
+    }
+    getAttribute(name) {
+      return this._attrs.get(name) ?? null;
+    }
+  }
+  const inheritedBeacon = new HtmlInheritedBeacon();
+  inheritedBeacon.connectedCallback();
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(inheritedBeacon.lang, "zh-CN");
+  assert.ok(shadowRootZhHtml.querySelector(".beacon-trigger").textContentDeep().includes("就绪"));
+  inheritedBeacon.disconnectedCallback();
+});
+
 

@@ -24,7 +24,7 @@
   --rh-crimson-border: #fecaca;
   --rh-crimson-ink: #991b1b;
 
-  --rh-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --rh-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --rh-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --rh-radius: 8px;
   --rh-radius-sm: 6px;
@@ -128,7 +128,7 @@ pre {
 .topbar-nav {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
@@ -157,6 +157,40 @@ pre {
 .topbar-nav .partner-nav-link:hover {
   border-color: var(--rh-border-strong);
   background-color: var(--rh-surface-subtle);
+}
+
+.lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border: 1px solid var(--rh-border-strong);
+  border-radius: var(--rh-radius-sm);
+  background-color: var(--rh-surface);
+  color: var(--rh-primary);
+  font-family: var(--rh-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lang-toggle-btn:hover {
+  background-color: var(--rh-surface-subtle);
+  border-color: var(--rh-primary);
+}
+
+.lang-toggle-btn:focus-visible {
+  outline: none;
+  border-color: var(--rh-primary);
+  box-shadow: 0 0 0 2px rgba(27, 54, 93, 0.2);
+}
+
+.lang-toggle-btn[data-active-lang="zh-CN"] {
+  background-color: var(--rh-surface-subtle);
+  border-color: var(--rh-primary);
 }
 
 .topbar-beacon {
@@ -839,6 +873,7 @@ pre {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .ticket-window-header .brand {
@@ -846,9 +881,29 @@ pre {
   font-size: 15px;
 }
 
+.ticket-window-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .ticket-window-tag {
   font-size: 12.5px;
   opacity: 0.9;
+}
+
+.ticket-lang-btn {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: #ffffff;
+}
+
+.ticket-lang-btn:hover,
+.ticket-lang-btn[data-active-lang="zh-CN"] {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: #ffffff;
+  color: #ffffff;
 }
 
 .ticket-window-main {

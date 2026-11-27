@@ -1,6 +1,7 @@
 // Mounts the ReproHub assistant inside index.html and wires custom confirmation dialogs
 // and partner consent focus management.
 
+import { getLanguage, onLanguageChange, safeById, t } from "./js/i18n.js";
 import { App } from "./js/reprohub-page.js";
 
 /**
@@ -27,6 +28,8 @@ export class AssistantMount {
     },
   };
 
+  static statusKey = "assistant.statusConnecting";
+
   /**
    * Boot the runtime and report the connection state in #assistant-status.
    *
@@ -35,6 +38,10 @@ export class AssistantMount {
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
+    AssistantMount.statusKey = "assistant.statusConnecting";
+    if (status) {
+      status.textContent = t(AssistantMount.statusKey, {}, getLanguage());
+    }
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -49,28 +56,72 @@ export class AssistantMount {
       const needsKey =
         !booted.engine.mockLLM &&
         (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+      AssistantMount.statusKey = needsKey
+        ? "assistant.statusNeedsKey"
+        : "assistant.statusConnected";
+      if (status) {
+        status.textContent = t(AssistantMount.statusKey, {}, getLanguage());
+      }
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
-      status.textContent =
-        "The assistant could not load. You can still use the baseline workbench directly.";
+      AssistantMount.statusKey = "assistant.statusError";
+      if (status) {
+        status.textContent = t(AssistantMount.statusKey, {}, getLanguage());
+      }
       console.error("Assistant startup failed", error);
       return null;
     }
   }
 
   /**
-   * Replace the runtime's default opening message with GREETING.
+   * Update #assistant-status and opening greeting when the UI language changes.
+   */
+  static syncLanguage(lang, docOverride) {
+    const doc =
+      docOverride || (typeof document !== "undefined" ? document : null);
+    if (!doc) {
+      return;
+    }
+    const status = safeById(doc, "assistant-status");
+    if (status && AssistantMount.statusKey) {
+      status.textContent = t(AssistantMount.statusKey, {}, lang);
+    }
+    try {
+      const first = doc.querySelector("#ns-msgs .ns-msg.bot");
+      if (
+        first &&
+        (first.textContent === AssistantMount.GREETING ||
+          first.textContent === t("assistant.greeting", {}, "en") ||
+          first.textContent === t("assistant.greeting", {}, "zh-CN"))
+      ) {
+        first.textContent =
+          lang === "zh-CN"
+            ? t("assistant.greeting", {}, "zh-CN")
+            : AssistantMount.GREETING;
+      }
+    } catch {
+      // StubDocument throws on compound selectors unless provided.
+    }
+  }
+
+  /**
+   * Replace the runtime's default opening message with GREETING (localized when zh-CN).
    */
   static greet() {
-    const first = document.querySelector("#ns-msgs .ns-msg.bot");
-    if (first) {
-      first.textContent = AssistantMount.GREETING;
+    try {
+      const first = document.querySelector("#ns-msgs .ns-msg.bot");
+      if (first) {
+        const lang = getLanguage();
+        first.textContent =
+          lang === "zh-CN"
+            ? t("assistant.greeting", {}, "zh-CN")
+            : AssistantMount.GREETING;
+      }
+    } catch {
+      // Ignore under StubDocument if selector was not provided.
     }
   }
 
@@ -157,8 +208,18 @@ export class AssistantMount {
     } catch (error) {
       console.error("Could not add details to the confirmation dialog", error);
     }
+    const lang = getLanguage();
+    const dialogWords =
+      lang === "zh-CN" && item.action === "submit_repro_receipt"
+        ? {
+            title: t("assistant.dialogTitle", {}, "zh-CN"),
+            sentence: t("assistant.dialogSentence", {}, "zh-CN"),
+            confirm: t("assistant.dialogConfirm", {}, "zh-CN"),
+            decline: t("assistant.dialogDecline", {}, "zh-CN"),
+          }
+        : AssistantMount.DIALOGS[item.action];
     return {
-      ...AssistantMount.DIALOGS[item.action],
+      ...dialogWords,
       details,
       refusal: details.refusal,
       exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
@@ -177,6 +238,24 @@ export class AssistantMount {
       const check = App.page.checkReceipt(args);
       if (!check.ok) {
         return { refusal: check.reason };
+      }
+      const lang = getLanguage();
+      if (lang === "zh-CN") {
+        const details = {
+          [t("assistant.detailContributor", {}, "zh-CN")]: check.contributorName,
+          [t("assistant.detailAffiliation", {}, "zh-CN")]: check.affiliation,
+          [t("assistant.detailPlanVersion", {}, "zh-CN")]: `v${check.planVersion}`,
+          [t("assistant.detailStaged", {}, "zh-CN")]: check.itemsSummary,
+          [t("assistant.detailCompute", {}, "zh-CN")]: `${check.plan.totalGpuHours.toFixed(2)} GPU 卡时`,
+          [t("assistant.detailCost", {}, "zh-CN")]: check.plan.totalEstimatedCost,
+        };
+        if (check.observedScore !== null && check.observedScore !== undefined) {
+          details[t("assistant.detailObserved", {}, "zh-CN")] = String(check.observedScore);
+        }
+        if (check.notes) {
+          details[t("assistant.detailNotes", {}, "zh-CN")] = check.notes;
+        }
+        return details;
       }
       const details = {
         "Contributor": check.contributorName,
@@ -204,6 +283,7 @@ export class AssistantMount {
    * :param resolve: Promise resolver receiving true on confirm and false otherwise.
    */
   static openDialog(content, resolve) {
+    const lang = getLanguage();
     const dialog = document.createElement("dialog");
     dialog.className = "assistant-review";
     dialog.setAttribute("aria-labelledby", "assistant-review-title");
@@ -218,7 +298,10 @@ export class AssistantMount {
 
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
-    exactLabel.textContent = "Technical details";
+    exactLabel.textContent =
+      lang === "zh-CN"
+        ? t("assistant.dialogTechnical", {}, "zh-CN")
+        : "Technical details";
     const exactText = document.createElement("pre");
     exactText.textContent = content.exact;
     exact.append(exactLabel, exactText);
@@ -271,6 +354,10 @@ export class AssistantMount {
     }
   }
 }
+
+onLanguageChange((lang, doc) => {
+  AssistantMount.syncLanguage(lang, doc);
+});
 
 if (typeof window !== "undefined") {
   await AssistantMount.start();

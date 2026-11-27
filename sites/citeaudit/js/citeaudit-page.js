@@ -6,6 +6,7 @@ import { AuditData } from "./audit-data.js";
 import { BibVerifier } from "./bib-verifier.js";
 import { TableAuditor } from "./table-auditor.js";
 import { sha256Hex, sha256HexSync } from "./sha256.js";
+import { getLanguage, localizeCaseDisplay, onLanguageChange, t } from "./i18n.js";
 
 const MANUSCRIPT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/;
 
@@ -62,6 +63,12 @@ export class CiteAuditPage {
       this.bindDom();
       this.syncStaticInputsFromCase();
       this.renderAll();
+      this.unsubscribeLangChange = onLanguageChange((_lang, targetDoc) => {
+        if (!targetDoc || targetDoc === this.doc) {
+          this.populateSelectOptions(true);
+          this.renderAll();
+        }
+      });
     }
   }
 
@@ -151,31 +158,49 @@ export class CiteAuditPage {
     this.attachEventHandlers();
   }
 
-  populateSelectOptions() {
+  populateSelectOptions(forceRefresh = false) {
     const OptionCtor = globalThis.Option;
-    if (OptionCtor && this.dom.caseSelect && this.dom.caseSelect.children.length === 0) {
-      for (const c of AuditData.CASES) {
-        this.dom.caseSelect.append(new OptionCtor(`${c.manuscriptId} — ${c.title}`, c.id));
-      }
-      this.dom.caseSelect.value = this.activeCaseId;
+    const lang = getLanguage();
+    if (OptionCtor && this.dom.caseSelect && (forceRefresh || this.dom.caseSelect.children.length === 0)) {
+      const prevCase = this.dom.caseSelect.value || this.activeCaseId;
+      const opts = AuditData.CASES.map((c) => {
+        const display = localizeCaseDisplay(c, lang);
+        return new OptionCtor(`${c.manuscriptId} — ${display.title}`, c.id);
+      });
+      this.dom.caseSelect.replaceChildren(...opts);
+      this.dom.caseSelect.value = prevCase;
     }
-    if (OptionCtor && this.dom.findingCategorySelect && this.dom.findingCategorySelect.children.length === 0) {
-      for (const cat of AuditData.CATEGORIES) {
-        this.dom.findingCategorySelect.append(new OptionCtor(cat, cat));
-      }
-      this.dom.findingCategorySelect.value = "arithmetic";
+    if (
+      OptionCtor &&
+      this.dom.findingCategorySelect &&
+      (forceRefresh || this.dom.findingCategorySelect.children.length === 0)
+    ) {
+      const prevCat = this.dom.findingCategorySelect.value || "arithmetic";
+      const opts = AuditData.CATEGORIES.map(
+        (cat) => new OptionCtor(t(`category.${cat}`, {}, lang), cat)
+      );
+      this.dom.findingCategorySelect.replaceChildren(...opts);
+      this.dom.findingCategorySelect.value = prevCat;
     }
-    if (OptionCtor && this.dom.findingSeveritySelect && this.dom.findingSeveritySelect.children.length === 0) {
-      for (const sev of AuditData.SEVERITIES) {
-        this.dom.findingSeveritySelect.append(new OptionCtor(sev, sev));
-      }
-      this.dom.findingSeveritySelect.value = "critical";
+    if (
+      OptionCtor &&
+      this.dom.findingSeveritySelect &&
+      (forceRefresh || this.dom.findingSeveritySelect.children.length === 0)
+    ) {
+      const prevSev = this.dom.findingSeveritySelect.value || "critical";
+      const opts = AuditData.SEVERITIES.map(
+        (sev) => new OptionCtor(t(`severity.${sev}`, {}, lang), sev)
+      );
+      this.dom.findingSeveritySelect.replaceChildren(...opts);
+      this.dom.findingSeveritySelect.value = prevSev;
     }
-    if (OptionCtor && this.dom.verdictSelect && this.dom.verdictSelect.children.length === 0) {
-      for (const [val, label] of Object.entries(AuditData.VERDICT_LABELS)) {
-        this.dom.verdictSelect.append(new OptionCtor(label, val));
-      }
-      this.dom.verdictSelect.value = "major_discrepancy";
+    if (OptionCtor && this.dom.verdictSelect && (forceRefresh || this.dom.verdictSelect.children.length === 0)) {
+      const prevVerdict = this.dom.verdictSelect.value || "major_discrepancy";
+      const opts = Object.keys(AuditData.VERDICT_LABELS).map(
+        (val) => new OptionCtor(t(`verdict.${val}`, {}, lang), val)
+      );
+      this.dom.verdictSelect.replaceChildren(...opts);
+      this.dom.verdictSelect.value = prevVerdict;
     }
     // Ensure static anchor attributes are available even in DOM stubs
     if (this.dom.reprohubLink && !this.dom.reprohubLink.getAttribute("href") && !this.dom.reprohubLink.href) {
@@ -269,7 +294,7 @@ export class CiteAuditPage {
   }
 
   async runLiveBibCheckInUi() {
-    this.dom.bibSourceBadge.textContent = "Querying CrossRef & OpenAlex…";
+    this.dom.bibSourceBadge.textContent = t("bib.sourceQuerying");
     this.lastBibReport = await BibVerifier.verifyLiveBrowser(this.currentBibtex, {
       caseId: this.activeCaseId,
       manuscriptId: this.currentManuscriptId,
@@ -869,11 +894,24 @@ export class CiteAuditPage {
   }
 
   renderCaseHeader() {
+    const lang = getLanguage();
+    const baseCase = AuditData.getCase(this.activeCaseId);
+    const display =
+      lang === "zh-CN" && baseCase
+        ? localizeCaseDisplay(baseCase, lang)
+        : {
+            title: this.currentTitle,
+            venueTarget: this.currentVenue,
+            summary: this.currentSummary,
+            decodingRegime: this.currentProtocol.decodingRegime,
+            baselineNote: this.currentProtocol.baselineNote,
+          };
+
     this.dom.activeManuscriptId.textContent = this.currentManuscriptId;
-    this.dom.activeCaseTitle.textContent = this.currentTitle;
-    this.dom.activeCaseVenue.textContent = this.currentVenue;
+    this.dom.activeCaseTitle.textContent = display.title;
+    this.dom.activeCaseVenue.textContent = display.venueTarget;
     this.dom.activeBenchmarkId.textContent = this.currentBenchmarkId;
-    this.dom.activeCaseSummary.textContent = this.currentSummary;
+    this.dom.activeCaseSummary.textContent = display.summary;
 
     const tabs = [
       [this.dom.caseTabVision, "case-vision-distill"],
@@ -888,10 +926,18 @@ export class CiteAuditPage {
 
     const p = this.currentProtocol;
     const pills = [
-      `Reported seeds: ${p.reportedSeeds}`,
-      `Decoding: ${p.decodingRegime}`,
-      `Error bars: ${p.errorBarsReported ? "Reported" : "Omitted"}`,
-      `Baseline note: ${p.baselineNote}`,
+      t("case.pillSeeds", { seeds: p.reportedSeeds }, lang),
+      t("case.pillDecoding", { regime: display.decodingRegime }, lang),
+      t(
+        "case.pillErrorBars",
+        {
+          status: p.errorBarsReported
+            ? t("case.errorBarsReported", {}, lang)
+            : t("case.errorBarsOmitted", {}, lang),
+        },
+        lang
+      ),
+      t("case.pillBaseline", { note: display.baselineNote }, lang),
     ];
     const items = pills.map((text) => {
       const span = this.doc.createElement("span");
@@ -903,16 +949,27 @@ export class CiteAuditPage {
   }
 
   renderBibPanel() {
+    const lang = getLanguage();
     const rep = this.lastBibReport;
     this.dom.bibSourceBadge.textContent =
-      rep.source === "live-crossref" ? "Source: Live CrossRef / OpenAlex" : "Source: Curated Verified Index";
+      rep.source === "live-crossref"
+        ? t("bib.sourceLive", {}, lang)
+        : t("bib.sourceCurated", {}, lang);
 
     this.dom.bibSummaryBanner.className = rep.passedAllChecks
       ? "audit-banner is-clean"
       : "audit-banner is-warning";
     this.dom.bibSummaryBanner.textContent = rep.passedAllChecks
-      ? `All ${rep.totalEntries} BibTeX entries verified (${rep.verifiedCount}/${rep.totalEntries} matched).`
-      : `Audited ${rep.totalEntries} BibTeX entries: ${rep.verifiedCount} verified, ${rep.issueCount} discrepancy finding(s) flagged.`;
+      ? t("bib.bannerClean", { total: rep.totalEntries, verified: rep.verifiedCount }, lang)
+      : t(
+          "bib.bannerWarning",
+          {
+            total: rep.totalEntries,
+            verified: rep.verifiedCount,
+            issues: rep.issueCount,
+          },
+          lang
+        );
 
     const cards = rep.entries.map((entry) => {
       const card = this.doc.createElement("article");
@@ -929,24 +986,32 @@ export class CiteAuditPage {
       statusBadge.className = `badge severity-${entry.status === "verified" ? "ok" : entry.severity}`;
       statusBadge.textContent =
         entry.status === "verified"
-          ? "Verified DOI & Metadata"
+          ? t("bib.statusVerified", {}, lang)
           : entry.status === "fabricated_or_invalid_doi"
-            ? "Unregistered / Invalid DOI"
+            ? t("bib.statusInvalidDoi", {}, lang)
             : entry.status === "metadata_mismatch"
-              ? "Metadata Drift"
+              ? t("bib.statusDrift", {}, lang)
               : entry.status === "unindexed_local"
-                ? "Unindexed Offline"
-                : "Incomplete Entry";
+                ? t("bib.statusUnindexed", {}, lang)
+                : t("bib.statusIncomplete", {}, lang);
 
       top.append(keyTag, statusBadge);
 
       const titleLine = this.doc.createElement("p");
       titleLine.className = "cite-title";
-      titleLine.textContent = `${entry.title || "(Untitled)"} (${entry.year || "n/a"}, ${entry.venue || "no venue"})`;
+      titleLine.textContent = `${entry.title || t("bib.untitled", {}, lang)} (${entry.year || "n/a"}, ${entry.venue || t("bib.noVenue", {}, lang)})`;
 
       const metaLine = this.doc.createElement("p");
       metaLine.className = "cite-meta";
-      metaLine.textContent = `Authors: ${entry.author || "missing"} · DOI: ${entry.doi || "missing"} · Checked via ${entry.source}`;
+      metaLine.textContent = t(
+        "bib.metaLine",
+        {
+          author: entry.author || t("bib.missing", {}, lang),
+          doi: entry.doi || t("bib.missing", {}, lang),
+          source: entry.source,
+        },
+        lang
+      );
 
       card.append(top, titleLine, metaLine);
 
@@ -963,7 +1028,7 @@ export class CiteAuditPage {
           const addBtn = this.doc.createElement("button");
           addBtn.type = "button";
           addBtn.className = "btn-inline";
-          addBtn.textContent = "Add citation finding to dossier";
+          addBtn.textContent = t("bib.addToDossierBtn", {}, lang);
           addBtn.addEventListener("click", () => {
             this.addFindingToDossier({
               category: "citation",
@@ -983,13 +1048,19 @@ export class CiteAuditPage {
   }
 
   renderTableView() {
+    const lang = getLanguage();
     const tbl = this.currentTable;
-    this.dom.tableCaptionText.textContent = tbl.caption || "";
+    const baseCase = AuditData.getCase(this.activeCaseId);
+    const localizedCaption =
+      lang === "zh-CN" && baseCase && tbl.caption === baseCase.table.caption
+        ? localizeCaseDisplay(baseCase, lang).tableCaption
+        : tbl.caption || "";
+    this.dom.tableCaptionText.textContent = localizedCaption;
 
     const thead = this.doc.createElement("thead");
     const headRow = this.doc.createElement("tr");
     const methodTh = this.doc.createElement("th");
-    methodTh.textContent = "Method / Variant";
+    methodTh.textContent = t("table.methodHeader", {}, lang);
     headRow.append(methodTh);
 
     for (const col of tbl.columns) {
@@ -1014,7 +1085,9 @@ export class CiteAuditPage {
       tr.className = row.isBaseline ? "is-baseline-row" : row.isProposed ? "is-proposed-row" : "";
 
       const nameTd = this.doc.createElement("td");
-      nameTd.textContent = row.isBaseline ? `${row.method} · Baseline` : row.method;
+      nameTd.textContent = row.isBaseline
+        ? t("table.baselineSuffix", { method: row.method }, lang)
+        : row.method;
       tr.append(nameTd);
 
       const boldSet = new Set(row.bolded || []);
@@ -1043,18 +1116,19 @@ export class CiteAuditPage {
   }
 
   renderTableAuditPanel() {
+    const lang = getLanguage();
     const rep = this.lastTableReport;
     this.dom.tableSummaryBanner.className = rep.passedAllChecks
       ? "audit-banner is-clean"
       : "audit-banner is-warning";
     this.dom.tableSummaryBanner.textContent = rep.passedAllChecks
-      ? `All ${rep.rowCount} table rows passed arithmetic, delta, boldface, and variance checks.`
-      : `Detected ${rep.issueCount} quantitative table discrepancy finding(s) across ${rep.rowCount} rows.`;
+      ? t("table.bannerClean", { rows: rep.rowCount }, lang)
+      : t("table.bannerWarning", { issues: rep.issueCount, rows: rep.rowCount }, lang);
 
     if (rep.findings.length === 0) {
       const cleanNote = this.doc.createElement("p");
       cleanNote.className = "empty-hint";
-      cleanNote.textContent = "No arithmetic, delta, boldface, or stochastic zero-variance discrepancies detected.";
+      cleanNote.textContent = t("table.emptyClean", {}, lang);
       this.dom.tableFindingsList.replaceChildren(cleanNote);
       return;
     }
@@ -1087,7 +1161,7 @@ export class CiteAuditPage {
       const addBtn = this.doc.createElement("button");
       addBtn.type = "button";
       addBtn.className = "btn-inline";
-      addBtn.textContent = "Add table finding to dossier";
+      addBtn.textContent = t("table.addToDossierBtn", {}, lang);
       addBtn.addEventListener("click", () => {
         this.addFindingToDossier({
           category: finding.category,
@@ -1105,25 +1179,31 @@ export class CiteAuditPage {
   }
 
   renderSlyBoundary() {
+    const lang = getLanguage();
     const draftLen = this.slyVault.manuscriptPrivateDraft.length;
     const noteLen = this.slyVault.confidentialReviewerNote.length;
-    this.dom.slyCharCounter.textContent = `Local vault: ${draftLen} draft chars · ${noteLen} reviewer-note chars (0 chars exposed to tools or peers)`;
-    this.dom.slyBoundaryStatus.textContent =
-      "Egress Boundary Active — Protected sly-fields (manuscriptPrivateDraft, confidentialReviewerNote) are isolated from website_get_audit_state, bridge/bridge-actions.js, and cross-origin ReproHub requests.";
+    this.dom.slyCharCounter.textContent = t(
+      "vault.charCounter",
+      { draftLen, noteLen },
+      lang
+    );
+    this.dom.slyBoundaryStatus.textContent = t("vault.boundaryStatus", {}, lang);
   }
 
   renderDossierPanel() {
+    const lang = getLanguage();
     this.dom.dossierVersion.textContent = `v${this.version}`;
     this.dom.dossierCount.textContent =
-      this.dossier.length === 1 ? "1 finding" : `${this.dossier.length} findings`;
+      this.dossier.length === 1
+        ? t("dossier.countSingle", {}, lang)
+        : t("dossier.countPlural", { count: this.dossier.length }, lang);
     this.dom.expectedVersionDisplay.value = `v${this.version}`;
     this.dom.expectedVersionDisplay.textContent = `v${this.version}`;
 
     if (this.dossier.length === 0) {
       const empty = this.doc.createElement("p");
       empty.className = "empty-hint";
-      empty.textContent =
-        "Dossier is currently empty. Add findings from the bibliography or table auditors above, use the form below, or ask the CiteAudit assistant.";
+      empty.textContent = t("dossier.emptyHint", {}, lang);
       this.dom.dossierList.replaceChildren(empty);
       return;
     }
@@ -1146,7 +1226,7 @@ export class CiteAuditPage {
       const removeBtn = this.doc.createElement("button");
       removeBtn.type = "button";
       removeBtn.className = "btn-remove";
-      removeBtn.textContent = `Remove ${item.itemId}`;
+      removeBtn.textContent = t("dossier.removeBtn", { itemId: item.itemId }, lang);
       removeBtn.addEventListener("click", () => {
         this.removeDossierItem({ itemId: item.itemId });
       });
@@ -1169,10 +1249,11 @@ export class CiteAuditPage {
   }
 
   renderAttestationsPanel() {
+    const lang = getLanguage();
     if (this.attestations.length === 0) {
       const empty = this.doc.createElement("p");
       empty.className = "empty-hint";
-      empty.textContent = "No signed audit attestations sealed in this session yet.";
+      empty.textContent = t("attestation.emptyHint", {}, lang);
       this.dom.attestationsList.replaceChildren(empty);
       return;
     }
@@ -1190,17 +1271,26 @@ export class CiteAuditPage {
 
       const dateTag = this.doc.createElement("span");
       dateTag.className = "cert-date";
-      dateTag.textContent = `Sealed ${att.sealedDate} · Dossier v${att.dossierVersion}`;
+      dateTag.textContent = t(
+        "attestation.sealedMeta",
+        { date: att.sealedDate, version: att.dossierVersion },
+        lang
+      );
 
       head.append(idTag, dateTag);
 
       const verdictLine = this.doc.createElement("p");
       verdictLine.className = "cert-verdict";
-      verdictLine.textContent = att.verdictLabel;
+      verdictLine.textContent =
+        lang === "zh-CN" ? t(`verdict.${att.verdict}`, {}, lang) : att.verdictLabel;
 
       const signerLine = this.doc.createElement("p");
       signerLine.className = "cert-signer";
-      signerLine.textContent = `Signed by: ${att.auditorName} · ${att.findingCount} verified finding(s) bound`;
+      signerLine.textContent = t(
+        "attestation.signedBy",
+        { auditor: att.auditorName, count: att.findingCount },
+        lang
+      );
 
       const hashLine = this.doc.createElement("code");
       hashLine.className = "cert-sha256";

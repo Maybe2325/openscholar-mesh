@@ -7,6 +7,7 @@
   <meta name="description" content="Zero-key scholarly audit workbench for verifying BibTeX citations, checking results-table arithmetic and boldface claims, consulting ReproHub baselines, and sealing SHA-256 audit attestations.">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./vendor/agent-web-beacon.js"></script>
+  <script type="module" src="./js/i18n.js"></script>
   <script type="module" src="./js/citeaudit-page.js"></script>
   <script type="module" src="./site.js"></script>
 </head>
@@ -15,17 +16,24 @@
     <div class="header-inner">
       <div class="brand-group">
         <a href="./index.html" class="brand-mark">CiteAudit</a>
-        <span class="brand-subtitle">Scholarly Citation &amp; Empirical Table Verifier</span>
+        <span id="brand-subtitle" class="brand-subtitle" data-i18n="header.brandSubtitle">Scholarly Citation &amp; Empirical Table Verifier</span>
       </div>
       <div class="header-actions">
-        <nav class="site-nav" aria-label="Primary navigation">
-          <a href="#workbench">Audit Workbench</a>
-          <a href="#vault">Private Vault</a>
-          <a href="#dossier">Dossier &amp; Seal</a>
-          <a href="#assistant">Ask CiteAudit</a>
-          <a id="policies-page-link" href="./policies.html">Rubric &amp; Privacy</a>
-          <a id="reprohub-partner-link" class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
+        <nav id="primary-nav" class="site-nav" aria-label="Primary navigation" data-i18n-aria-label="nav.primaryAria">
+          <a id="nav-workbench-link" data-i18n="nav.workbench" href="#workbench">Audit Workbench</a>
+          <a id="nav-vault-link" data-i18n="nav.vault" href="#vault">Private Vault</a>
+          <a id="nav-dossier-link" data-i18n="nav.dossier" href="#dossier">Dossier &amp; Seal</a>
+          <a id="nav-assistant-link" data-i18n="nav.assistant" href="#assistant">Ask CiteAudit</a>
+          <a id="policies-page-link" data-i18n="nav.policies" href="./policies.html">Rubric &amp; Privacy</a>
+          <a id="reprohub-partner-link" data-i18n="nav.partner" class="partner-link-chip" href="http://localhost:8081/">ReproHub Baseline Registry</a>
         </nav>
+        <button
+          id="lang-toggle-btn"
+          type="button"
+          class="lang-toggle-btn"
+          data-lang="en"
+          aria-pressed="false"
+          aria-label="Switch language to Simplified Chinese (切换为简体中文)">EN | 简体中文</button>
         <agent-web-beacon
           id="agent-beacon"
           manifest="./agent-manifest.json"
@@ -38,14 +46,14 @@
   <main class="page-shell">
     <section class="editorial-intro" aria-labelledby="page-main-heading">
       <div>
-        <h1 id="page-main-heading">Deterministic Pre-Publication Verification for AI Manuscripts</h1>
-        <p class="lead-copy">
+        <h1 id="page-main-heading" data-i18n="hero.heading">Deterministic Pre-Publication Verification for AI Manuscripts</h1>
+        <p id="hero-lead-copy" class="lead-copy" data-i18n="hero.lead">
           Inspect BibTeX bibliographies for DOI integrity and metadata drift, verify empirical table means, baseline deltas, and boldface claims, cross-check canonical baselines with ReproHub, and seal a SHA-256 audit attestation.
         </p>
       </div>
-      <aside class="policy-callout" aria-label="Audit scope and data flow summary">
-        <strong>Audit Scope &amp; Data Flow</strong>
-        <p id="audit-policy-summary">
+      <aside id="policy-callout-card" class="policy-callout" aria-label="Audit scope and data flow summary" data-i18n-aria-label="hero.scopeAria">
+        <strong id="policy-callout-heading" data-i18n="hero.scopeTitle">Audit Scope &amp; Data Flow</strong>
+        <p id="audit-policy-summary" data-i18n="hero.scopeBody">
           Deterministic bibliography and table checks run in your browser with no API key. When you use the AI assistant, your chat messages and public/dossier page state go to your chosen LLM provider; private sly_data draft fields stay local and never cross tools or partner bridges.
         </p>
       </aside>
@@ -53,21 +61,21 @@
 
     <section id="workbench" class="case-selector-panel" aria-labelledby="active-case-title">
       <div class="selector-controls">
-        <div class="case-tabs" role="group" aria-label="Pre-built manuscript audit cases">
-          <button id="case-tab-vision" type="button" class="case-tab is-active" aria-pressed="true">
+        <div id="case-tabs-group" class="case-tabs" role="group" aria-label="Pre-built manuscript audit cases" data-i18n-aria-label="case.tabsAria">
+          <button id="case-tab-vision" type="button" class="case-tab is-active" aria-pressed="true" data-i18n="case.tabVision">
             1. Vision Distillation (CVPR)
           </button>
-          <button id="case-tab-llm" type="button" class="case-tab" aria-pressed="false">
+          <button id="case-tab-llm" type="button" class="case-tab" aria-pressed="false" data-i18n="case.tabLlm">
             2. Speculative LLM Routing (ACL)
           </button>
-          <button id="case-tab-agent" type="button" class="case-tab" aria-pressed="false">
+          <button id="case-tab-agent" type="button" class="case-tab" aria-pressed="false" data-i18n="case.tabAgent">
             3. Web Agent Memory (ICLR)
           </button>
         </div>
         <div class="select-inline">
-          <label for="case-select">Manuscript case</label>
+          <label id="case-select-label" for="case-select" data-i18n="case.selectLabel">Manuscript case</label>
           <select id="case-select" style="width: auto; min-width: 250px;"></select>
-          <button id="load-case-btn" type="button" class="btn-secondary">Load Case</button>
+          <button id="load-case-btn" type="button" class="btn-secondary" data-i18n="case.loadBtn">Load Case</button>
         </div>
       </div>
 
@@ -75,7 +83,7 @@
         <div class="manuscript-meta-row">
           <span id="active-manuscript-id" class="manuscript-code">MS-2026-CV-0418</span>
           <span id="active-case-venue">CVPR 2026 Submission Track</span>
-          <span>Linked ReproHub Benchmark: <code id="active-benchmark-id">imagenet1k-resnet50-torch2</code></span>
+          <span><span id="linked-benchmark-label" data-i18n="case.linkedBenchmark">Linked ReproHub Benchmark:</span> <code id="active-benchmark-id">imagenet1k-resnet50-torch2</code></span>
         </div>
         <h2 id="active-case-title">Adaptive Token-Pruned Distillation for Vision Backbones</h2>
         <p id="active-case-summary" class="manuscript-summary"></p>
@@ -87,20 +95,20 @@
       <!-- Column 1: Bibliography Verifier -->
       <section class="panel-card" aria-labelledby="bib-panel-heading">
         <div class="panel-head">
-          <h3 id="bib-panel-heading">Bibliography &amp; DOI Verifier</h3>
+          <h3 id="bib-panel-heading" data-i18n="bib.heading">Bibliography &amp; DOI Verifier</h3>
           <span id="bib-source-badge" class="meta-tag">Source: Curated Verified Index</span>
         </div>
 
         <div>
-          <label for="bibtex-input" class="field-label">BibTeX Entries (editable — paste custom entries to verify)</label>
+          <label id="bibtex-input-label" for="bibtex-input" class="field-label" data-i18n="bib.inputLabel">BibTeX Entries (editable — paste custom entries to verify)</label>
           <textarea id="bibtex-input" class="mono-editor" rows="12" spellcheck="false"></textarea>
         </div>
 
         <div class="button-row">
-          <button id="run-bib-check-btn" type="button" class="btn-primary">
+          <button id="run-bib-check-btn" type="button" class="btn-primary" data-i18n="bib.runDeterministicBtn">
             Run Deterministic Citation Audit
           </button>
-          <button id="run-live-bib-btn" type="button" class="btn-secondary">
+          <button id="run-live-bib-btn" type="button" class="btn-secondary" data-i18n="bib.runLiveBtn">
             Query Live CrossRef &amp; OpenAlex
           </button>
         </div>
@@ -112,8 +120,8 @@
       <!-- Column 2: Table Arithmetic & Boldface Auditor -->
       <section class="panel-card" aria-labelledby="table-panel-heading">
         <div class="panel-head">
-          <h3 id="table-panel-heading">Table Arithmetic &amp; Boldface Engine</h3>
-          <span class="meta-tag">Means · Δ Deltas · Extremum Boldface · ±0.00 Std</span>
+          <h3 id="table-panel-heading" data-i18n="table.heading">Table Arithmetic &amp; Boldface Engine</h3>
+          <span id="table-panel-subtitle" class="meta-tag" data-i18n="table.subtitle">Means · Δ Deltas · Extremum Boldface · ±0.00 Std</span>
         </div>
 
         <p id="table-caption-text" class="table-caption"></p>
@@ -122,17 +130,17 @@
         </div>
 
         <div>
-          <label for="table-input" class="field-label">Editable Pipe Table or JSON Spec (wrap bolded cells in **...**)</label>
+          <label id="table-input-label" for="table-input" class="field-label" data-i18n="table.inputLabel">Editable Pipe Table or JSON Spec (wrap bolded cells in **...**)</label>
           <textarea id="table-input" class="mono-editor" rows="6" spellcheck="false"></textarea>
         </div>
 
         <p id="table-error-msg" class="error-alert" role="alert" hidden></p>
 
         <div class="button-row">
-          <button id="run-table-check-btn" type="button" class="btn-primary">
+          <button id="run-table-check-btn" type="button" class="btn-primary" data-i18n="table.auditBtn">
             Audit Table Arithmetic &amp; Boldface
           </button>
-          <button id="apply-table-btn" type="button" class="btn-secondary">
+          <button id="apply-table-btn" type="button" class="btn-secondary" data-i18n="table.updateBtn">
             Update Rendered Table
           </button>
         </div>
@@ -145,19 +153,19 @@
     <!-- Local Private Context Vault (sly_data Boundary Demo) -->
     <section id="vault" class="vault-section" aria-labelledby="vault-heading">
       <div class="panel-head">
-        <h3 id="vault-heading">Local Private Context Vault (<code>sly_data</code> Egress Boundary)</h3>
+        <h3 id="vault-heading"><span id="vault-heading-prefix" data-i18n="vault.headingPrefix">Local Private Context Vault</span> (<code>sly_data</code> <span id="vault-heading-suffix" data-i18n="vault.headingSuffix">Egress Boundary</span>)</h3>
         <span id="sly-char-counter" class="meta-tag"></span>
       </div>
       <div class="vault-grid">
         <div>
           <label for="manuscript-private-draft" class="field-label">
-            Unpublished Manuscript Draft Excerpt (<code>manuscriptPrivateDraft</code>)
+            <span id="private-draft-label-text" data-i18n="vault.draftLabel">Unpublished Manuscript Draft Excerpt</span> (<code>manuscriptPrivateDraft</code>)
           </label>
           <textarea id="manuscript-private-draft" name="manuscriptPrivateDraft" rows="3"></textarea>
         </div>
         <div>
           <label for="confidential-reviewer-note" class="field-label">
-            Confidential Area-Chair / Reviewer Note (<code>confidentialReviewerNote</code>)
+            <span id="reviewer-note-label-text" data-i18n="vault.noteLabel">Confidential Area-Chair / Reviewer Note</span> (<code>confidentialReviewerNote</code>)
           </label>
           <textarea id="confidential-reviewer-note" name="confidentialReviewerNote" rows="3"></textarea>
         </div>
@@ -166,12 +174,12 @@
     </section>
 
     <!-- Audit Dossier & Signed SHA-256 Attestation -->
-    <section id="dossier" class="dossier-attestation-grid" aria-label="Audit dossier and signed attestation">
+    <section id="dossier" class="dossier-attestation-grid" aria-label="Audit dossier and signed attestation" data-i18n-aria-label="dossier.sectionAria">
       <div class="panel-card">
         <div class="panel-head">
-          <h3>Verified Audit Dossier</h3>
+          <h3 id="dossier-panel-heading" data-i18n="dossier.heading">Verified Audit Dossier</h3>
           <span class="meta-tag">
-            Version <strong id="dossier-version">v0</strong> · <span id="dossier-count">0 findings</span>
+            <span id="dossier-version-label" data-i18n="dossier.versionLabel">Version</span> <strong id="dossier-version">v0</strong> · <span id="dossier-count">0 findings</span>
           </span>
         </div>
 
@@ -179,27 +187,27 @@
         <div id="dossier-list" class="findings-stack"></div>
 
         <form id="dossier-add-form" class="subform-box" novalidate>
-          <h4>Record a Verified Finding</h4>
+          <h4 id="dossier-form-heading" data-i18n="dossier.formHeading">Record a Verified Finding</h4>
           <div class="form-grid-two">
             <div>
-              <label for="finding-category-select" class="field-label">Category</label>
+              <label id="finding-category-label" for="finding-category-select" class="field-label" data-i18n="dossier.categoryLabel">Category</label>
               <select id="finding-category-select"></select>
             </div>
             <div>
-              <label for="finding-severity-select" class="field-label">Severity</label>
+              <label id="finding-severity-label" for="finding-severity-select" class="field-label" data-i18n="dossier.severityLabel">Severity</label>
               <select id="finding-severity-select"></select>
             </div>
           </div>
           <div>
-            <label for="finding-summary-input" class="field-label">Finding Summary (3–240 chars)</label>
-            <input id="finding-summary-input" type="text" maxlength="240" placeholder="e.g., ATPD-ResNet50 states Δ +4.80% instead of +4.20% over baseline">
+            <label id="finding-summary-label" for="finding-summary-input" class="field-label" data-i18n="dossier.summaryLabel">Finding Summary (3–240 chars)</label>
+            <input id="finding-summary-input" type="text" maxlength="240" data-i18n-placeholder="dossier.summaryPlaceholder" placeholder="e.g., ATPD-ResNet50 states Δ +4.80% instead of +4.20% over baseline">
           </div>
           <div>
-            <label for="finding-evidence-input" class="field-label">Supporting Quantitative or DOI Evidence (5–500 chars)</label>
-            <textarea id="finding-evidence-input" rows="2" maxlength="500" placeholder="e.g., Reported 79.40% minus baseline 75.20% equals +4.20% (+0.60% discrepancy)."></textarea>
+            <label id="finding-evidence-label" for="finding-evidence-input" class="field-label" data-i18n="dossier.evidenceLabel">Supporting Quantitative or DOI Evidence (5–500 chars)</label>
+            <textarea id="finding-evidence-input" rows="2" maxlength="500" data-i18n-placeholder="dossier.evidencePlaceholder" placeholder="e.g., Reported 79.40% minus baseline 75.20% equals +4.20% (+0.60% discrepancy)."></textarea>
           </div>
           <div class="button-row">
-            <button id="add-finding-submit-btn" type="submit" class="btn-primary">
+            <button id="add-finding-submit-btn" type="submit" class="btn-primary" data-i18n="dossier.addBtn">
               Add Finding to Dossier
             </button>
           </div>
@@ -208,37 +216,37 @@
 
       <div class="panel-card">
         <div class="panel-head">
-          <h3>Signed Audit Attestation</h3>
-          <span class="meta-tag">Web Crypto SHA-256 Seal</span>
+          <h3 id="attestation-panel-heading" data-i18n="attestation.heading">Signed Audit Attestation</h3>
+          <span id="attestation-panel-badge" class="meta-tag" data-i18n="attestation.badge">Web Crypto SHA-256 Seal</span>
         </div>
 
         <form id="attestation-form" class="subform-box" style="border-top: 0; padding-top: 0;" novalidate>
           <div>
-            <label for="auditor-name-input" class="field-label">Human Auditor Name or Handle</label>
-            <input id="auditor-name-input" type="text" maxlength="80" placeholder="e.g., Dr. Elena Vance (AC Track 4)">
+            <label id="auditor-name-label" for="auditor-name-input" class="field-label" data-i18n="attestation.auditorLabel">Human Auditor Name or Handle</label>
+            <input id="auditor-name-input" type="text" maxlength="80" data-i18n-placeholder="attestation.auditorPlaceholder" placeholder="e.g., Dr. Elena Vance (AC Track 4)">
           </div>
           <div>
-            <label for="manuscript-id-input" class="field-label">Manuscript Identifier</label>
+            <label id="manuscript-id-label" for="manuscript-id-input" class="field-label" data-i18n="attestation.manuscriptIdLabel">Manuscript Identifier</label>
             <input id="manuscript-id-input" type="text" maxlength="40" value="MS-2026-CV-0418">
           </div>
           <div>
-            <label for="verdict-select" class="field-label">Formal Audit Verdict</label>
+            <label id="verdict-label" for="verdict-select" class="field-label" data-i18n="attestation.verdictLabel">Formal Audit Verdict</label>
             <select id="verdict-select"></select>
           </div>
           <div class="version-readout">
-            <span>Bound Dossier State Version</span>
+            <span id="bound-version-label" data-i18n="attestation.boundVersionLabel">Bound Dossier State Version</span>
             <output id="expected-version-display" for="dossier-add-form">v0</output>
           </div>
           <p id="attestation-error-msg" class="error-alert" role="alert" hidden></p>
           <div class="button-row">
-            <button id="seal-attestation-btn" type="submit" class="btn-primary">
+            <button id="seal-attestation-btn" type="submit" class="btn-primary" data-i18n="attestation.sealBtn">
               Seal and Sign Attestation
             </button>
           </div>
         </form>
 
         <div class="subform-box">
-          <h4>Session Sealed Certificates</h4>
+          <h4 id="sealed-certs-heading" data-i18n="attestation.certsHeading">Session Sealed Certificates</h4>
           <div id="attestations-list" class="findings-stack"></div>
         </div>
       </div>
@@ -246,14 +254,14 @@
 
     <!-- Embedded Assistant Section -->
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask CiteAudit</h2>
-      <p>
+      <h2 id="assistant-heading" data-i18n="assistant.heading">Ask CiteAudit</h2>
+      <p id="assistant-intro" data-i18n="assistant.intro">
         I can audit any published case's BibTeX citations and results table, delegate statistical methodology checks to our specialist reviewer, ask ReproHub for official benchmark baselines, compute estimates, or open a discrepancy ticket window, manage your audit dossier, and prepare a SHA-256 attestation for your confirmation.
       </p>
       <p class="assistant-note">
-        Your messages and the public/dossier page data read by tools go to the LLM provider you choose in AI model settings below. Private <code>sly_data</code> vault text stays local. You confirm every irreversible action and every partner-site call before it happens.
+        <span id="assistant-note-part1" data-i18n="assistant.notePart1">Your messages and the public/dossier page data read by tools go to the LLM provider you choose in AI model settings below. Private</span> <code>sly_data</code> <span id="assistant-note-part2" data-i18n="assistant.notePart2">vault text stays local. You confirm every irreversible action and every partner-site call before it happens.</span>
       </p>
-      <p id="assistant-status" role="status">
+      <p id="assistant-status" data-i18n="assistant.statusConnecting" role="status">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
       </p>
       <div id="agent-app">
@@ -268,9 +276,9 @@
   </main>
 
   <footer class="site-footer">
-    CiteAudit Scholarly Verifier · Open Agentic Web Mesh (`citeaudit_network`) · Linked Partner:
-    <a href="http://localhost:8081/">ReproHub Baseline Registry</a> ·
-    <a href="./policies.html">Audit Rubric &amp; Privacy Boundaries</a>
+    <span id="footer-prefix" data-i18n="footer.prefix">CiteAudit Scholarly Verifier · Open Agentic Web Mesh (`citeaudit_network`) · Linked Partner:</span>
+    <a id="footer-partner-link" data-i18n="nav.partner" href="http://localhost:8081/">ReproHub Baseline Registry</a> ·
+    <a id="footer-policies-link" data-i18n="footer.policies" href="./policies.html">Audit Rubric &amp; Privacy Boundaries</a>
   </footer>
 </body>
 </html>

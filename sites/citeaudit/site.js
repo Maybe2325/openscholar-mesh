@@ -1,6 +1,7 @@
 // Mounts the CiteAudit assistant inside index.html and presents visitor-readable
 // confirmation dialogs and partner consent focus management.
 import { App } from "./js/citeaudit-page.js";
+import { getLanguage, onLanguageChange, t } from "./js/i18n.js";
 
 export class AssistantMount {
   /**
@@ -8,6 +9,11 @@ export class AssistantMount {
    */
   static GREETING =
     "I can verify BibTeX citations and audit results-table arithmetic or boldface claims across the manuscripts on this page, review statistical methodology, ask ReproHub for official benchmark baselines or open its discrepancy-ticket window when you agree, manage your audit dossier, and seal a SHA-256 audit attestation.";
+
+  static GREETING_ZH =
+    "我可以核验本页各学术稿件的 BibTeX 引文与实验结果表格算术或粗体极值声明，委派统计方法学审查，在您同意后向 ReproHub 查询权威基准或打开偏差工单窗口，管理审查卷宗，并签发 SHA-256 核查签章。";
+
+  static statusKey = null;
 
   /**
    * Confirmation dialog copy for each local irreversible action.
@@ -30,6 +36,11 @@ export class AssistantMount {
   static async start() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
+    onLanguageChange((_lang, targetDoc) => {
+      if (AssistantMount.statusKey && (!targetDoc || targetDoc === document) && status) {
+        status.textContent = t(AssistantMount.statusKey);
+      }
+    });
     try {
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
@@ -44,16 +55,17 @@ export class AssistantMount {
       const needsKey =
         !booted.engine.mockLLM &&
         (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+      AssistantMount.statusKey = needsKey
+        ? "assistant.statusNeedsKey"
+        : "assistant.statusConnected";
+      status.textContent = t(AssistantMount.statusKey);
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
-      status.textContent =
-        "The assistant could not load. You can still use the page directly.";
+      AssistantMount.statusKey = "assistant.statusError";
+      status.textContent = t(AssistantMount.statusKey);
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -62,7 +74,8 @@ export class AssistantMount {
   static greet() {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.textContent =
+        getLanguage() === "zh-CN" ? AssistantMount.GREETING_ZH : AssistantMount.GREETING;
     }
   }
 

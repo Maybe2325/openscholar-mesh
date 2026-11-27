@@ -236,7 +236,7 @@ export class ReproHubStore {
         reason: "Contributor name must be 80 characters or fewer.",
       };
     }
-    if (!/[A-Za-z]/.test(contributorName)) {
+    if (!/\p{L}/u.test(contributorName)) {
       return {
         ok: false,
         field: "contributorName",
@@ -424,7 +424,7 @@ export class ReproHubStore {
       errors.reporterName = "Enter your name (at least 2 characters).";
     } else if (name.length > 80) {
       errors.reporterName = "Name must be 80 characters or fewer.";
-    } else if (!/[A-Za-z]/.test(name)) {
+    } else if (!/\p{L}/u.test(name)) {
       errors.reporterName = "Name must include at least one letter.";
     }
 

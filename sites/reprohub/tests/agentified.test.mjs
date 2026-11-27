@@ -1231,6 +1231,32 @@ class AgentifiedSiteTest {
     assert.equal(document.getElementById("receipt-observed-score").value, "");
     assert.equal(document.getElementById("receipt-notes").value, "");
   }
+
+  /**
+   * 23. Bilingual i18n dictionary completeness, round-trip switching, and multilingual instruction.
+   */
+  static async testI18nDictionaryAndLanguageToggle() {
+    const loaded = await AgentifiedSiteTest.load();
+    const front = loaded.network.getAgentSpec("reprohub_assistant");
+    assert.ok(
+      front.instructions.includes(
+        "Reply in the language the visitor writes in, such as English or Simplified Chinese."
+      )
+    );
+    const { DICTIONARY, setLanguage, getLanguage } = await import("../js/i18n.js");
+    const enKeys = Object.keys(DICTIONARY.en).sort();
+    const zhKeys = Object.keys(DICTIONARY["zh-CN"]).sort();
+    assert.deepEqual(zhKeys, enKeys, "en and zh-CN dictionaries must have identical keys");
+    assert.ok(enKeys.length >= 80);
+    for (const key of enKeys) {
+      assert.ok(typeof DICTIONARY.en[key] === "string" && DICTIONARY.en[key].length > 0, `Empty en key: ${key}`);
+      assert.ok(typeof DICTIONARY["zh-CN"][key] === "string" && DICTIONARY["zh-CN"][key].length > 0, `Empty zh-CN key: ${key}`);
+    }
+    assert.equal(setLanguage("zh-CN", document, { persist: false }), "zh-CN");
+    assert.equal(getLanguage(), "zh-CN");
+    assert.equal(setLanguage("en", document, { persist: false }), "en");
+    assert.equal(getLanguage(), "en");
+  }
 }
 
 test("network is valid, has no demo mode and keeps its grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
@@ -1255,3 +1281,4 @@ test("a visitor typing in the page's form keeps focus when a consent card appear
 test("third-party community archive PII never leaks in any tool, refusal, or dialog", AgentifiedSiteTest.testPrivacyIsolation);
 test("cross-origin open_discrepancy_ticket enforces exact caller and never returns reporter PII", AgentifiedSiteTest.testOpenDiscrepancyTicketBridgeWindow);
 test("an approved irreversible call stores the exact same record as the page's own form", AgentifiedSiteTest.testApprovedIrreversibleCall);
+test("bilingual i18n dictionary completeness, toggle round-trip, and multilingual instruction", AgentifiedSiteTest.testI18nDictionaryAndLanguageToggle);

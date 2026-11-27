@@ -1,5 +1,7 @@
 # OpenScholar Mesh — Technical Architecture & Security Model
 
+**[English](architecture.md) | [简体中文](architecture.zh-CN.md)**
+
 > **Specification Conformance**: [Minimum Viable Specification for a Worldwide Agentic Web (MVP Profile 0.3)](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md)
 
 ## 1. Problem Statement & System Overview

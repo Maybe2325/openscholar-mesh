@@ -4,6 +4,16 @@
 
 import { BenchmarkCatalog } from "./benchmark-catalog.js";
 import { ComputeEstimator } from "./compute-estimator.js";
+import {
+  bindLanguageToggle,
+  getLanguage,
+  localizeDiagnostic,
+  localizeDomain,
+  localizeEstimatorReason,
+  localizeRecipe,
+  onLanguageChange,
+  t,
+} from "./i18n.js";
 import { ReproHubStore } from "./reprohub-store.js";
 
 /**
@@ -18,6 +28,12 @@ export class ReproHubPage {
   constructor(doc) {
     this.doc = doc || null;
     this.store = new ReproHubStore();
+    this.activeCatalogFilters = null;
+    this.lastEstimatorInputs = {
+      benchmarkId: "imagenet1k-resnet50-torch2",
+      seeds: 5,
+      gpuTier: "a100_80gb",
+    };
     if (this.doc) {
       this.initDom();
     }
@@ -30,7 +46,13 @@ export class ReproHubPage {
    * :return: Element or null when no document is attached.
    */
   el(id) {
-    return this.doc ? this.doc.getElementById(id) : null;
+    if (!this.doc) {
+      return null;
+    }
+    if (this.doc.knownIds instanceof Set && !this.doc.knownIds.has(id)) {
+      return null;
+    }
+    return this.doc.getElementById(id);
   }
 
   /**
@@ -59,56 +81,101 @@ export class ReproHubPage {
    * estimator quote, and empty Reproduction Plan.
    */
   initDom() {
-    this.populateSelects();
+    bindLanguageToggle(this.doc);
+    this.unsubscribeLang = onLanguageChange(() => {
+      this.refreshLanguage();
+    });
+    this.populateSelects({ initial: true });
     this.bindHandlers();
     this.renderCatalogRows(BenchmarkCatalog.listAll());
-    const initialQuote = ComputeEstimator.estimate({
-      benchmarkId: "imagenet1k-resnet50-torch2",
-      seeds: 5,
-      gpuTier: "a100_80gb",
-    });
+    const initialQuote = ComputeEstimator.estimate(this.lastEstimatorInputs);
     this.renderEstimatorQuote(initialQuote);
     this.renderPlan();
     this.renderReceipts();
   }
 
   /**
-   * Populate domain, benchmark, and GPU tier dropdown controls from canonical catalogs.
+   * Re-render dynamic dropdowns, catalog table, estimator quote, plan, and receipts
+   * when the visitor toggles between English ("en") and Simplified Chinese ("zh-CN").
    */
-  populateSelects() {
+  refreshLanguage() {
+    if (!this.doc) {
+      return;
+    }
+    this.populateSelects({ initial: false });
+    if (this.activeCatalogFilters) {
+      const result = this.searchBaselines(this.activeCatalogFilters);
+      if (result.ok) {
+        this.renderCatalogRows(result.benchmarks);
+        this.renderComparisonBanner(result.benchmarks, result.appliedFilters.claimedScore);
+      }
+    } else {
+      this.renderCatalogRows(BenchmarkCatalog.listAll());
+      this.renderComparisonBanner([], null);
+    }
+    this.renderEstimatorQuote(this.estimateCompute(this.lastEstimatorInputs));
+    this.renderPlan();
+    this.renderReceipts();
+  }
+
+  /**
+   * Populate domain, benchmark, and GPU tier dropdown controls from canonical catalogs.
+   *
+   * :param options: { initial: boolean } controlling whether default values are assigned.
+   */
+  populateSelects(options = { initial: true }) {
+    const lang = getLanguage();
+    const isInitial = Boolean(options?.initial);
+
     const filterDomain = this.el("filter-domain");
     if (filterDomain) {
-      const options = [this.makeOption("", "All Domains (6)")];
+      const prev = isInitial ? "" : filterDomain.value || "";
+      const opts = [this.makeOption("", t("catalog.allDomains", {}, lang))];
       for (const domain of BenchmarkCatalog.domains()) {
-        options.push(this.makeOption(domain, domain));
+        opts.push(this.makeOption(domain, localizeDomain(domain, lang)));
       }
-      filterDomain.replaceChildren(...options);
-      filterDomain.value = "";
+      filterDomain.replaceChildren(...opts);
+      filterDomain.value = prev;
     }
 
     const filterBenchmark = this.el("filter-benchmark");
     if (filterBenchmark) {
-      const options = [this.makeOption("", "All Canonical Benchmarks")];
+      const prev = isInitial ? "" : filterBenchmark.value || "";
+      const opts = [this.makeOption("", t("catalog.allBenchmarks", {}, lang))];
       for (const recipe of BenchmarkCatalog.RECIPES) {
-        options.push(this.makeOption(recipe.id, `${recipe.title} [${recipe.id}]`));
+        const localized = localizeRecipe(recipe, lang);
+        opts.push(this.makeOption(recipe.id, `${localized.title} [${recipe.id}]`));
       }
-      filterBenchmark.replaceChildren(...options);
-      filterBenchmark.value = "";
+      filterBenchmark.replaceChildren(...opts);
+      filterBenchmark.value = prev;
     }
 
     const estBenchmark = this.el("est-benchmark");
     if (estBenchmark) {
-      const options = [];
+      const prev =
+        isInitial || !estBenchmark.value
+          ? "imagenet1k-resnet50-torch2"
+          : estBenchmark.value;
+      const opts = [];
       for (const recipe of BenchmarkCatalog.RECIPES) {
-        options.push(
+        const localized = localizeRecipe(recipe, lang);
+        opts.push(
           this.makeOption(
             recipe.id,
-            `${recipe.title} (${recipe.minVramGb} GB min VRAM · ${recipe.a100GpuHoursPerSeed} A100 hrs/seed)`,
+            t(
+              "estimator.optionRecipe",
+              {
+                title: localized.title,
+                vram: recipe.minVramGb,
+                hours: recipe.a100GpuHoursPerSeed,
+              },
+              lang,
+            ),
           ),
         );
       }
-      estBenchmark.replaceChildren(...options);
-      estBenchmark.value = "imagenet1k-resnet50-torch2";
+      estBenchmark.replaceChildren(...opts);
+      estBenchmark.value = prev;
     }
 
     const estSeeds = this.el("est-seeds");
@@ -118,14 +185,15 @@ export class ReproHubPage {
 
     const estTier = this.el("est-gpu-tier");
     if (estTier) {
-      const options = [];
+      const prev = isInitial || !estTier.value ? "a100_80gb" : estTier.value;
+      const opts = [];
       for (const tier of ComputeEstimator.GPU_TIERS) {
-        options.push(
+        opts.push(
           this.makeOption(tier.id, `${tier.label} — ${tier.hourlyRateText}`),
         );
       }
-      estTier.replaceChildren(...options);
-      estTier.value = "a100_80gb";
+      estTier.replaceChildren(...opts);
+      estTier.value = prev;
     }
   }
 
@@ -421,6 +489,7 @@ export class ReproHubPage {
       return;
     }
 
+    this.activeCatalogFilters = Object.keys(filters).length > 0 ? { ...filters } : null;
     this.clearPanelError("filter-error");
     this.renderCatalogRows(result.benchmarks);
     this.renderComparisonBanner(result.benchmarks, result.appliedFilters.claimedScore);
@@ -434,6 +503,7 @@ export class ReproHubPage {
     if (this.el("filter-benchmark")) this.el("filter-benchmark").value = "";
     if (this.el("filter-max-vram")) this.el("filter-max-vram").value = "";
     if (this.el("filter-claimed-score")) this.el("filter-claimed-score").value = "";
+    this.activeCatalogFilters = null;
     this.clearPanelError("filter-error");
     this.renderCatalogRows(BenchmarkCatalog.listAll());
     this.renderComparisonBanner([], null);
@@ -456,9 +526,11 @@ export class ReproHubPage {
    * Manual UI handler for calculating a compute quote.
    */
   handleManualEstimate() {
-    const quote = this.estimateCompute(this.readEstimatorInputs());
+    const inputs = this.readEstimatorInputs();
+    this.lastEstimatorInputs = { ...inputs };
+    const quote = this.estimateCompute(inputs);
     if (!quote.ok) {
-      this.showPanelError("est-error", quote.reason);
+      this.showPanelError("est-error", localizeEstimatorReason(quote, getLanguage()));
       this.renderEstimatorQuote(quote);
       return;
     }
@@ -471,9 +543,10 @@ export class ReproHubPage {
    */
   handleManualStageFromEstimator() {
     const inputs = this.readEstimatorInputs();
+    this.lastEstimatorInputs = { ...inputs };
     const res = this.stageConfig(inputs);
     if (!res.ok) {
-      this.showPanelError("est-error", res.reason);
+      this.showPanelError("est-error", localizeEstimatorReason(res, getLanguage()));
       if (res.field === "seeds") {
         this.el("est-seeds")?.focus();
       } else if (res.field === "gpuTier") {
@@ -541,9 +614,17 @@ export class ReproHubPage {
    * :param benchmarks: Array of benchmark objects (optionally with .comparison).
    */
   renderCatalogRows(benchmarks) {
+    const lang = getLanguage();
     const countEl = this.el("baseline-results-count");
     if (countEl) {
-      countEl.textContent = `Showing ${benchmarks.length} of ${BenchmarkCatalog.RECIPES.length} canonical baseline recipes`;
+      countEl.textContent = t(
+        "catalog.resultsCount",
+        {
+          shown: benchmarks.length,
+          total: BenchmarkCatalog.RECIPES.length,
+        },
+        lang,
+      );
     }
 
     const tbody = this.el("baseline-table-body");
@@ -552,7 +633,8 @@ export class ReproHubPage {
     }
 
     const rows = [];
-    for (const item of benchmarks) {
+    for (const rawItem of benchmarks) {
+      const item = localizeRecipe(rawItem, lang);
       const tr = this.make("tr", "", "catalog-row");
 
       const titleCell = this.make("td", "", "cell-benchmark");
@@ -562,22 +644,32 @@ export class ReproHubPage {
       );
 
       const domainCell = this.make("td", "", "cell-domain");
-      domainCell.append(this.make("span", item.domain, "domain-tag"));
+      domainCell.append(
+        this.make("span", localizeDomain(item.domain, lang), "domain-tag"),
+      );
 
       const scoreCell = this.make("td", "", "cell-numeric");
       scoreCell.append(this.make("strong", item.canonicalDisplay, "canonical-score"));
       if (item.legacyLabel) {
         scoreCell.append(this.make("span", item.legacyLabel, "legacy-caption"));
       }
-      if (item.comparison) {
-        const badgeClass = item.comparison.flagPitfall
+      if (rawItem.comparison) {
+        const badgeClass = rawItem.comparison.flagPitfall
           ? "status-badge status-flagged"
           : "status-badge status-ok";
-        const deltaPrefix = item.comparison.signedDelta > 0 ? "+" : "";
+        const deltaPrefix = rawItem.comparison.signedDelta > 0 ? "+" : "";
         scoreCell.append(
           this.make(
             "span",
-            `Claimed ${item.comparison.claimedFormatted} (${deltaPrefix}${item.comparison.signedDelta} ${item.unit})`,
+            t(
+              "catalog.claimedBadge",
+              {
+                claimed: rawItem.comparison.claimedFormatted,
+                delta: `${deltaPrefix}${rawItem.comparison.signedDelta}`,
+                unit: item.unit,
+              },
+              lang,
+            ),
             badgeClass,
           ),
         );
@@ -590,18 +682,35 @@ export class ReproHubPage {
       );
 
       const hwCell = this.make("td", "", "cell-numeric");
+      const hoursKey =
+        item.defaultSeeds === 1 ? "catalog.hoursSpecOne" : "catalog.hoursSpecMany";
       hwCell.append(
-        this.make("span", `${item.minVramGb} GB min VRAM`, "vram-spec"),
         this.make(
           "span",
-          `${item.a100GpuHoursPerSeed.toFixed(1)} A100 hrs/seed · ${item.defaultSeeds} seed${item.defaultSeeds === 1 ? "" : "s"}`,
+          t("catalog.minVramSpec", { vram: item.minVramGb }, lang),
+          "vram-spec",
+        ),
+        this.make(
+          "span",
+          t(
+            hoursKey,
+            {
+              hours: item.a100GpuHoursPerSeed.toFixed(1),
+              seeds: item.defaultSeeds,
+            },
+            lang,
+          ),
           "hours-spec",
         ),
       );
 
       const actionCell = this.make("td", "", "cell-action");
-      const defaultTier = item.minVramGb <= 24 ? "a100_80gb" : "a100_80gb";
-      const stageBtn = this.make("button", "Stage Canonical", "btn-secondary btn-compact");
+      const defaultTier = "a100_80gb";
+      const stageBtn = this.make(
+        "button",
+        t("catalog.stageCanonicalBtn", {}, lang),
+        "btn-secondary btn-compact",
+      );
       stageBtn.type = "button";
       stageBtn.setAttribute("data-benchmark-id", item.id);
       stageBtn.addEventListener("click", () => {
@@ -637,16 +746,20 @@ export class ReproHubPage {
       return;
     }
 
+    const lang = getLanguage();
     const cards = [];
-    for (const item of benchmarks) {
-      if (!item.comparison) continue;
-      const comp = item.comparison;
+    for (const rawItem of benchmarks) {
+      if (!rawItem.comparison) continue;
+      const item = localizeRecipe(rawItem, lang);
+      const comp = rawItem.comparison;
       const tone = comp.flagPitfall ? "audit-card audit-flagged" : "audit-card audit-ok";
       const card = this.make("div", "", tone);
-      const label = comp.flagPitfall ? "Pitfall / Baseline Gap Flagged" : "Within Canonical Range";
+      const label = comp.flagPitfall
+        ? t("catalog.auditFlagged", {}, lang)
+        : t("catalog.auditOk", {}, lang);
       card.append(
         this.make("strong", `${item.title} — ${label}`, "audit-heading"),
-        this.make("p", comp.diagnostic, "audit-diagnostic"),
+        this.make("p", localizeDiagnostic(comp, lang), "audit-diagnostic"),
       );
       cards.push(card);
     }
@@ -664,34 +777,66 @@ export class ReproHubPage {
     if (!panel || !quote) {
       return;
     }
+    const lang = getLanguage();
 
     if (!quote.ok) {
       const box = this.make("div", "", "quote-box quote-oom");
       box.append(
         this.make(
           "strong",
-          quote.oom ? "VRAM Insufficiency (OOM Refused)" : "Invalid Compute Request",
+          quote.oom
+            ? t("estimator.oomTitle", {}, lang)
+            : t("estimator.invalidTitle", {}, lang),
           "quote-status-title",
         ),
-        this.make("p", quote.reason, "quote-reason"),
+        this.make("p", localizeEstimatorReason(quote, lang), "quote-reason"),
       );
       panel.replaceChildren(box);
       return;
     }
 
+    const recipe = BenchmarkCatalog.byId(quote.benchmarkId);
+    const localizedTitle = recipe
+      ? localizeRecipe(recipe, lang).title
+      : quote.benchmarkTitle;
+
     const box = this.make("div", "", "quote-box quote-ok");
     const header = this.make("div", "", "quote-header");
+    const titleKey =
+      quote.seeds === 1 ? "estimator.quoteTitleOne" : "estimator.quoteTitleMany";
     header.append(
-      this.make("strong", `${quote.benchmarkTitle} · ${quote.seeds} seed${quote.seeds === 1 ? "" : "s"}`, "quote-title"),
-      this.make("span", `Fits VRAM (${quote.minVramGb} GB req ≤ ${quote.tierVramGb} GB ${quote.gpuLabel})`, "status-badge status-ok"),
+      this.make(
+        "strong",
+        t(titleKey, { title: localizedTitle, seeds: quote.seeds }, lang),
+        "quote-title",
+      ),
+      this.make(
+        "span",
+        t(
+          "estimator.fitsVramBadge",
+          {
+            minVram: quote.minVramGb,
+            tierVram: quote.tierVramGb,
+            gpuLabel: quote.gpuLabel,
+          },
+          lang,
+        ),
+        "status-badge status-ok",
+      ),
     );
 
     const grid = this.make("dl", "", "quote-metrics");
     const pairs = [
-      ["GPU Hardware Tier", `${quote.gpuLabel} (${quote.hourlyRate})`],
-      ["Wall-Clock / Tier GPU-Hours", `${quote.totalGpuHours.toFixed(2)} hrs`],
-      ["A100-Equivalent Compute", `${quote.a100EquivalentHours.toFixed(2)} A100 GPU-hrs`],
-      ["Estimated Cloud Cost", quote.estimatedCost],
+      [t("estimator.dtTier", {}, lang), `${quote.gpuLabel} (${quote.hourlyRate})`],
+      [
+        t("estimator.dtWallHours", {}, lang),
+        t("estimator.ddWallHours", { hours: quote.totalGpuHours.toFixed(2) }, lang),
+      ],
+      [
+        t("estimator.dtA100Hours", {}, lang),
+        t("estimator.ddA100Hours", { hours: quote.a100EquivalentHours.toFixed(2) }, lang),
+      ],
+      [t("estimator.dtCost", {}, lang), quote.estimatedCost],
     ];
     for (const [termText, descText] of pairs) {
       grid.append(this.make("dt", termText), this.make("dd", descText));
@@ -705,21 +850,29 @@ export class ReproHubPage {
    * Render the active Reproduction Plan workspace table and totals.
    */
   renderPlan() {
+    const lang = getLanguage();
     const summary = this.store.getPlanSummary();
 
     const verEl = this.el("plan-version");
     if (verEl) {
-      verEl.textContent = `Plan v${summary.version}`;
+      verEl.textContent = t("workspace.planVersion", { version: summary.version }, lang);
     }
 
     const countEl = this.el("plan-item-count");
     if (countEl) {
-      countEl.textContent = `${summary.itemCount} configuration${summary.itemCount === 1 ? "" : "s"}`;
+      countEl.textContent =
+        summary.itemCount === 1
+          ? t("workspace.itemCountOne", {}, lang)
+          : t("workspace.itemCountMany", { count: summary.itemCount }, lang);
     }
 
     const hoursEl = this.el("plan-total-hours");
     if (hoursEl) {
-      hoursEl.textContent = `${summary.totalGpuHours.toFixed(2)} GPU-hrs`;
+      hoursEl.textContent = t(
+        "workspace.totalHours",
+        { hours: summary.totalGpuHours.toFixed(2) },
+        lang,
+      );
     }
 
     const costEl = this.el("plan-total-cost");
@@ -743,19 +896,31 @@ export class ReproHubPage {
 
     const rows = [];
     for (const item of summary.items) {
+      const recipe = BenchmarkCatalog.byId(item.benchmarkId);
+      const localizedTitle = recipe
+        ? localizeRecipe(recipe, lang).title
+        : item.benchmarkTitle;
       const tr = this.make("tr", "", "plan-row");
       const nameCell = this.make("td", "", "cell-benchmark");
       nameCell.append(
-        this.make("strong", item.benchmarkTitle),
+        this.make("strong", localizedTitle),
         this.make("code", item.benchmarkId, "benchmark-id"),
       );
       const seedsCell = this.make("td", String(item.seeds), "cell-numeric");
       const tierCell = this.make("td", item.gpuLabel);
-      const hoursCell = this.make("td", `${item.totalGpuHours.toFixed(2)} hrs`, "cell-numeric");
+      const hoursCell = this.make(
+        "td",
+        t("workspace.rowHours", { hours: item.totalGpuHours.toFixed(2) }, lang),
+        "cell-numeric",
+      );
       const costCell = this.make("td", item.estimatedCost, "cell-numeric");
 
       const actionCell = this.make("td", "", "cell-action");
-      const removeBtn = this.make("button", "Remove", "btn-ghost btn-compact");
+      const removeBtn = this.make(
+        "button",
+        t("workspace.removeBtn", {}, lang),
+        "btn-ghost btn-compact",
+      );
       removeBtn.type = "button";
       removeBtn.setAttribute("data-remove-id", item.benchmarkId);
       removeBtn.addEventListener("click", () => {
@@ -774,6 +939,7 @@ export class ReproHubPage {
    * Render this visitor's submitted verification receipts in the session log.
    */
   renderReceipts() {
+    const lang = getLanguage();
     const receipts = this.store.listVisitorReceipts();
     const banner = this.el("latest-receipt-banner");
     const emptyEl = this.el("visitor-receipts-empty");
@@ -789,16 +955,37 @@ export class ReproHubPage {
         banner.replaceChildren();
       } else {
         const latest = receipts[receipts.length - 1];
+        const bodyKey =
+          latest.itemCount === 1
+            ? "workspace.receiptBannerBodyOne"
+            : "workspace.receiptBannerBodyMany";
         banner.hidden = false;
         banner.replaceChildren(
           this.make(
             "strong",
-            `Recorded ${latest.receiptCode} (${latest.recordedDateReadable})`,
+            t(
+              "workspace.receiptBannerTitle",
+              {
+                code: latest.receiptCode,
+                date: latest.recordedDateReadable,
+              },
+              lang,
+            ),
             "receipt-banner-title",
           ),
           this.make(
             "p",
-            `${latest.contributorName} (${latest.affiliation}) — ${latest.itemCount} benchmark configuration${latest.itemCount === 1 ? "" : "s"}, ${latest.totalGpuHours.toFixed(2)} GPU-hrs, ${latest.totalEstimatedCost}.`,
+            t(
+              bodyKey,
+              {
+                name: latest.contributorName,
+                affiliation: latest.affiliation,
+                count: latest.itemCount,
+                hours: latest.totalGpuHours.toFixed(2),
+                cost: latest.totalEstimatedCost,
+              },
+              lang,
+            ),
             "receipt-banner-body",
           ),
         );
@@ -814,22 +1001,43 @@ export class ReproHubPage {
       const rec = receipts[i];
       const card = this.make("article", "", "receipt-card");
       const meta = [
-        `Contributor: ${rec.contributorName} (${rec.affiliation})`,
-        `Recorded: ${rec.recordedDateReadable}`,
-        `Total Compute: ${rec.totalGpuHours.toFixed(2)} GPU-hrs (${rec.totalEstimatedCost})`,
+        t(
+          "workspace.receiptMetaContributor",
+          { name: rec.contributorName, affiliation: rec.affiliation },
+          lang,
+        ),
+        t("workspace.receiptMetaRecorded", { date: rec.recordedDateReadable }, lang),
+        t(
+          "workspace.receiptMetaCompute",
+          {
+            hours: rec.totalGpuHours.toFixed(2),
+            cost: rec.totalEstimatedCost,
+          },
+          lang,
+        ),
       ];
       if (rec.observedScore !== null && rec.observedScore !== undefined) {
-        meta.push(`Observed Score: ${rec.observedScore}`);
+        meta.push(
+          t("workspace.receiptMetaObserved", { score: rec.observedScore }, lang),
+        );
       }
       if (rec.notes) {
-        meta.push(`Notes: ${rec.notes}`);
+        meta.push(t("workspace.receiptMetaNotes", { notes: rec.notes }, lang));
       }
       const itemsLine = rec.items
         .map((it) => `${it.benchmarkId} × ${it.seeds} (${it.gpuLabel}, ${it.estimatedCost})`)
         .join(" · ");
 
       card.append(
-        this.make("h4", `${rec.receiptCode} — Plan v${rec.submittedPlanVersion}`, "receipt-card-heading"),
+        this.make(
+          "h4",
+          t(
+            "workspace.receiptCardHeading",
+            { code: rec.receiptCode, version: rec.submittedPlanVersion },
+            lang,
+          ),
+          "receipt-card-heading",
+        ),
         this.make("p", itemsLine, "receipt-card-items"),
         this.make("p", meta.join(" | "), "receipt-card-meta"),
       );

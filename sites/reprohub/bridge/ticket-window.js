@@ -7,6 +7,16 @@
 // is returned to the calling site's assistant.
 
 import { BenchmarkCatalog } from "../js/benchmark-catalog.js";
+import {
+  detectInitialLanguage,
+  getLanguage,
+  localizeDiagnostic,
+  localizeRecipe,
+  onLanguageChange,
+  setLanguage,
+  syncToggleButton,
+  t,
+} from "../js/i18n.js";
 import { ReproHubStore } from "../js/reprohub-store.js";
 
 /**
@@ -27,18 +37,22 @@ export class TicketWindow {
     {
       name: "reporterName",
       label: "Your Full Name",
+      labelKey: "ticket.labelName",
       type: "text",
       autocomplete: "name",
       maxLength: 80,
       placeholder: "e.g. Dr. Maya Lin",
+      placeholderKey: "ticket.placeholderName",
     },
     {
       name: "reporterEmail",
       label: "Institutional or Contact Email",
+      labelKey: "ticket.labelEmail",
       type: "email",
       autocomplete: "email",
       maxLength: 120,
       placeholder: "e.g. mlin@university.edu",
+      placeholderKey: "ticket.placeholderEmail",
     },
   ];
 
@@ -108,14 +122,25 @@ export class TicketWindow {
       };
     }
 
+    if (typeof window !== "undefined") {
+      const detected = detectInitialLanguage();
+      if (detected !== getLanguage()) {
+        setLanguage(detected, typeof document !== "undefined" ? document : null);
+      }
+    }
+
     const state = {
       store,
       request: args,
       validation,
       caller: TicketWindow.hostOf(context?.callerOrigin),
+      lang: getLanguage(),
       inputs: {},
+      labels: {},
       messages: {},
+      refs: {},
       done: false,
+      outcome: null,
     };
     return new Promise(TicketWindow.showForm.bind(null, state));
   }
@@ -128,15 +153,20 @@ export class TicketWindow {
    */
   static showForm(state, resolve) {
     state.resolve = resolve;
-    document.title = `${TicketWindow.SITE_NAME} — Discrepancy Ticket`;
     TicketWindow.addStyles();
+    const headerEl = TicketWindow.header(state);
     const box = TicketWindow.element("main", "", "ticket-window-main");
+    state.box = box;
     box.append(
       TicketWindow.intro(state),
       TicketWindow.summaryCard(state),
       TicketWindow.form(state, box),
     );
-    document.body.append(TicketWindow.header(), box);
+    document.body.append(headerEl, box);
+    TicketWindow.applyWindowLanguage(state, state.lang);
+    state.unsubscribeLang = onLanguageChange((nextLang) => {
+      TicketWindow.applyWindowLanguage(state, nextLang);
+    });
     state.inputs[TicketWindow.FIELDS[0].name]?.focus();
   }
 
@@ -154,14 +184,34 @@ export class TicketWindow {
   }
 
   /**
-   * Build the top brand bar identifying ReproHub's origin window.
+   * Build the top brand bar identifying ReproHub's origin window plus language toggle.
    */
-  static header() {
+  static header(state) {
     const header = TicketWindow.element("header", "", "ticket-window-header");
-    header.append(
-      TicketWindow.element("span", TicketWindow.SITE_NAME, "brand"),
-      TicketWindow.element("span", "Verified Baseline Discrepancy Filing", "ticket-window-tag"),
+    const brand = TicketWindow.element("span", TicketWindow.SITE_NAME, "brand");
+    const right = TicketWindow.element("div", "", "ticket-window-header-actions");
+    const tag = TicketWindow.element(
+      "span",
+      "Verified Baseline Discrepancy Filing",
+      "ticket-window-tag",
     );
+    const toggleBtn = TicketWindow.element(
+      "button",
+      "EN | 简体中文",
+      "lang-toggle-btn ticket-lang-btn",
+    );
+    toggleBtn.id = "lang-toggle-btn";
+    toggleBtn.type = "button";
+    syncToggleButton(toggleBtn, state.lang);
+    toggleBtn.addEventListener("click", () => {
+      const next = state.lang === "zh-CN" ? "en" : "zh-CN";
+      setLanguage(next, typeof document !== "undefined" ? document : null);
+    });
+    right.append(tag, toggleBtn);
+    header.append(brand, right);
+    state.refs.brand = brand;
+    state.refs.headerTag = tag;
+    state.refs.toggleBtn = toggleBtn;
     return header;
   }
 
@@ -170,13 +220,17 @@ export class TicketWindow {
    */
   static intro(state) {
     const intro = TicketWindow.element("section", "", "ticket-window-intro");
-    intro.append(
-      TicketWindow.element("h1", "File a Canonical Baseline Discrepancy Ticket"),
-      TicketWindow.element(
-        "p",
-        `The assistant on ${state.caller} requested this baseline discrepancy report. Enter your contact details directly on ReproHub below. When you submit, ${state.caller} receives only the ticket reference code and score comparison—never your name or email.`,
-      ),
+    const heading = TicketWindow.element(
+      "h1",
+      "File a Canonical Baseline Discrepancy Ticket",
     );
+    const body = TicketWindow.element(
+      "p",
+      `The assistant on ${state.caller} requested this baseline discrepancy report. Enter your contact details directly on ReproHub below. When you submit, ${state.caller} receives only the ticket reference code and score comparison—never your name or email.`,
+    );
+    intro.append(heading, body);
+    state.refs.introHeading = heading;
+    state.refs.introBody = body;
     return intro;
   }
 
@@ -184,21 +238,64 @@ export class TicketWindow {
    * Render the canonical vs claimed baseline comparison card.
    */
   static summaryCard(state) {
-    const { benchmark, comparison, reportedIssue } = state.validation;
     const card = TicketWindow.element("section", "", "panel ticket-summary-card");
     card.setAttribute("aria-label", "Discrepancy details under review");
-    const deltaPrefix = comparison.signedDelta > 0 ? "+" : "";
-    const lines = [
-      `Benchmark: ${benchmark.title} (${benchmark.id})`,
-      `Canonical Baseline: ${comparison.canonicalFormatted} (${benchmark.harness})`,
-      `Claimed Manuscript Score: ${comparison.claimedFormatted} (Delta: ${deltaPrefix}${comparison.signedDelta} ${comparison.unit})`,
-      `Registry Diagnostic: ${comparison.diagnostic}`,
-      `Reported Issue: ${reportedIssue}`,
-    ];
-    for (const line of lines) {
-      card.append(TicketWindow.element("p", line, "ticket-summary-line"));
-    }
+    state.refs.summaryCard = card;
+    TicketWindow.populateSummaryLines(state, card, state.lang);
     return card;
+  }
+
+  /**
+   * Populate localized summary comparison lines inside the discrepancy card.
+   */
+  static populateSummaryLines(state, card, lang) {
+    const { benchmark, comparison, reportedIssue } = state.validation;
+    const localized = localizeRecipe(benchmark, lang);
+    const deltaPrefix = comparison.signedDelta > 0 ? "+" : "";
+    const deltaStr = `${deltaPrefix}${comparison.signedDelta}`;
+    const lines =
+      lang === "zh-CN"
+        ? [
+            t("ticket.lineBenchmark", { title: localized.title, id: benchmark.id }, lang),
+            t(
+              "ticket.lineCanonical",
+              { canonical: comparison.canonicalFormatted, harness: benchmark.harness },
+              lang,
+            ),
+            t(
+              "ticket.lineClaimed",
+              {
+                claimed: comparison.claimedFormatted,
+                delta: deltaStr,
+                unit: comparison.unit,
+              },
+              lang,
+            ),
+            t(
+              "ticket.lineDiagnostic",
+              { diagnostic: localizeDiagnostic(comparison, lang) },
+              lang,
+            ),
+            t("ticket.lineIssue", { issue: reportedIssue }, lang),
+          ]
+        : [
+            `Benchmark: ${benchmark.title} (${benchmark.id})`,
+            `Canonical Baseline: ${comparison.canonicalFormatted} (${benchmark.harness})`,
+            `Claimed Manuscript Score: ${comparison.claimedFormatted} (Delta: ${deltaStr} ${comparison.unit})`,
+            `Registry Diagnostic: ${comparison.diagnostic}`,
+            `Reported Issue: ${reportedIssue}`,
+          ];
+
+    card.setAttribute(
+      "aria-label",
+      lang === "zh-CN"
+        ? t("ticket.summaryAria", {}, lang)
+        : "Discrepancy details under review",
+    );
+    const nodes = lines.map((line) =>
+      TicketWindow.element("p", line, "ticket-summary-line"),
+    );
+    card.replaceChildren(...nodes);
   }
 
   /**
@@ -213,15 +310,30 @@ export class TicketWindow {
     state.messages.request.setAttribute("role", "alert");
 
     const fieldset = document.createElement("fieldset");
-    fieldset.append(TicketWindow.element("legend", "Reporter verification contact (stays on ReproHub)"));
+    const legend = TicketWindow.element(
+      "legend",
+      "Reporter verification contact (stays on ReproHub)",
+    );
+    state.refs.legend = legend;
+    fieldset.append(legend);
     for (const field of TicketWindow.FIELDS) {
       fieldset.append(TicketWindow.field(state, field));
     }
 
-    const confirmButton = TicketWindow.element("button", TicketWindow.CONFIRM_LABEL, "btn-primary");
+    const confirmButton = TicketWindow.element(
+      "button",
+      TicketWindow.CONFIRM_LABEL,
+      "btn-primary",
+    );
     confirmButton.type = "submit";
-    const cancelButton = TicketWindow.element("button", TicketWindow.CANCEL_LABEL, "btn-secondary");
+    const cancelButton = TicketWindow.element(
+      "button",
+      TicketWindow.CANCEL_LABEL,
+      "btn-secondary",
+    );
     cancelButton.type = "button";
+    state.refs.confirmButton = confirmButton;
+    state.refs.cancelButton = cancelButton;
 
     const actions = TicketWindow.element("div", "", "actions");
     actions.append(confirmButton, cancelButton);
@@ -247,11 +359,106 @@ export class TicketWindow {
     input.maxLength = field.maxLength;
     input.placeholder = field.placeholder || "";
     input.required = true;
+    state.labels[field.name] = label;
     state.inputs[field.name] = input;
     state.messages[field.name] = TicketWindow.message(field.name);
     input.setAttribute("aria-describedby", state.messages[field.name].id);
     wrap.append(label, input, state.messages[field.name]);
     return wrap;
+  }
+
+  /**
+   * Update all visible TicketWindow copy in-place when language toggles, keeping
+   * English defaults ("Submit discrepancy ticket" / "Close without filing") exact in "en".
+   */
+  static applyWindowLanguage(state, lang) {
+    const normalized = lang === "zh-CN" ? "zh-CN" : "en";
+    state.lang = normalized;
+
+    if (typeof document !== "undefined") {
+      document.title =
+        normalized === "zh-CN"
+          ? t("ticket.windowTitle", {}, "zh-CN")
+          : `${TicketWindow.SITE_NAME} — Discrepancy Ticket`;
+      if (document.documentElement) {
+        document.documentElement.lang = normalized;
+      }
+    }
+
+    if (state.refs.brand) {
+      state.refs.brand.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.siteName", {}, "zh-CN")
+          : TicketWindow.SITE_NAME;
+    }
+    if (state.refs.headerTag) {
+      state.refs.headerTag.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.headerTag", {}, "zh-CN")
+          : "Verified Baseline Discrepancy Filing";
+    }
+    if (state.refs.toggleBtn) {
+      syncToggleButton(state.refs.toggleBtn, normalized);
+    }
+
+    if (state.done && state.box) {
+      if (state.outcome?.kind === "confirmed") {
+        state.box.replaceChildren(TicketWindow.confirmation(state, state.outcome.done));
+      } else if (state.outcome?.kind === "cancelled") {
+        state.box.replaceChildren(TicketWindow.cancelledNotice(state));
+      }
+      return;
+    }
+
+    if (state.refs.introHeading) {
+      state.refs.introHeading.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.introHeading", {}, "zh-CN")
+          : "File a Canonical Baseline Discrepancy Ticket";
+    }
+    if (state.refs.introBody) {
+      state.refs.introBody.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.introBody", { caller: state.caller }, "zh-CN")
+          : `The assistant on ${state.caller} requested this baseline discrepancy report. Enter your contact details directly on ReproHub below. When you submit, ${state.caller} receives only the ticket reference code and score comparison—never your name or email.`;
+    }
+    if (state.refs.summaryCard) {
+      TicketWindow.populateSummaryLines(state, state.refs.summaryCard, normalized);
+    }
+    if (state.refs.legend) {
+      state.refs.legend.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.legend", {}, "zh-CN")
+          : "Reporter verification contact (stays on ReproHub)";
+    }
+    for (const field of TicketWindow.FIELDS) {
+      const labelEl = state.labels[field.name];
+      const inputEl = state.inputs[field.name];
+      if (labelEl) {
+        labelEl.textContent =
+          normalized === "zh-CN" ? t(field.labelKey, {}, "zh-CN") : field.label;
+      }
+      if (inputEl) {
+        const ph =
+          normalized === "zh-CN"
+            ? t(field.placeholderKey, {}, "zh-CN")
+            : field.placeholder || "";
+        inputEl.placeholder = ph;
+        inputEl.setAttribute?.("placeholder", ph);
+      }
+    }
+    if (state.refs.confirmButton) {
+      state.refs.confirmButton.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.confirmBtn", {}, "zh-CN")
+          : TicketWindow.CONFIRM_LABEL;
+    }
+    if (state.refs.cancelButton) {
+      state.refs.cancelButton.textContent =
+        normalized === "zh-CN"
+          ? t("ticket.cancelBtn", {}, "zh-CN")
+          : TicketWindow.CANCEL_LABEL;
+    }
   }
 
   /**
@@ -274,6 +481,7 @@ export class TicketWindow {
 
     const done = state.store.submitDiscrepancyTicket(state.request, details);
     state.done = true;
+    state.outcome = { kind: "confirmed", done };
     box.replaceChildren(TicketWindow.confirmation(state, done));
     state.resolve(TicketWindow.result(done));
   }
@@ -302,12 +510,44 @@ export class TicketWindow {
    * Render confirmation screen inside ReproHub's window after submission.
    */
   static confirmation(state, done) {
+    const lang = state.lang;
+    const gapText = `${done.gap > 0 ? "+" : ""}${done.gap}`;
     const box = TicketWindow.element("section", "", "panel confirmation");
+    if (lang === "zh-CN") {
+      box.append(
+        TicketWindow.element(
+          "h2",
+          t("ticket.confirmedHeading", { code: done.ticketCode }, "zh-CN"),
+        ),
+        TicketWindow.element(
+          "p",
+          t(
+            "ticket.confirmedLine1",
+            {
+              id: done.benchmarkId,
+              claimed: done.claimedScore,
+              canonical: done.canonicalScore,
+              gap: gapText,
+            },
+            "zh-CN",
+          ),
+        ),
+        TicketWindow.element(
+          "p",
+          t(
+            "ticket.confirmedLine2",
+            { caller: state.caller, code: done.ticketCode },
+            "zh-CN",
+          ),
+        ),
+      );
+      return box;
+    }
     box.append(
       TicketWindow.element("h2", `Discrepancy Ticket Recorded (${done.ticketCode})`),
       TicketWindow.element(
         "p",
-        `Logged for ${done.benchmarkId}: claimed ${done.claimedScore} vs canonical ${done.canonicalScore} (gap ${done.gap > 0 ? "+" : ""}${done.gap}).`,
+        `Logged for ${done.benchmarkId}: claimed ${done.claimedScore} vs canonical ${done.canonicalScore} (gap ${gapText}).`,
       ),
       TicketWindow.element(
         "p",
@@ -318,14 +558,20 @@ export class TicketWindow {
   }
 
   /**
-   * Handle visitor cancellation without recording a ticket.
+   * Build the cancellation notice panel in the active window language.
    */
-  static cancel(state, box) {
-    if (state.done) {
-      return;
-    }
-    state.done = true;
+  static cancelledNotice(state) {
     const notice = TicketWindow.element("section", "", "panel");
+    if (state.lang === "zh-CN") {
+      notice.append(
+        TicketWindow.element("h2", t("ticket.cancelledHeading", {}, "zh-CN")),
+        TicketWindow.element(
+          "p",
+          t("ticket.cancelledBody", { caller: state.caller }, "zh-CN"),
+        ),
+      );
+      return notice;
+    }
     notice.append(
       TicketWindow.element("h2", "Closed Without Filing"),
       TicketWindow.element(
@@ -333,7 +579,19 @@ export class TicketWindow {
         `No discrepancy ticket was filed. Returning to ${state.caller}.`,
       ),
     );
-    box.replaceChildren(notice);
+    return notice;
+  }
+
+  /**
+   * Handle visitor cancellation without recording a ticket.
+   */
+  static cancel(state, box) {
+    if (state.done) {
+      return;
+    }
+    state.done = true;
+    state.outcome = { kind: "cancelled" };
+    box.replaceChildren(TicketWindow.cancelledNotice(state));
     state.resolve({
       ok: false,
       reason: "The visitor closed the ReproHub discrepancy window without filing a ticket.",
