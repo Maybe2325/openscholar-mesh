@@ -18,7 +18,7 @@ export class BenchmarkCatalog {
     submissionPolicy:
       "Verification receipts record contributor name, affiliation, and staged benchmark configurations in this browser session. ReproHub does not execute remote training jobs or rent cloud GPUs.",
     partnerName: "CiteAudit Scholarly Verifier",
-    partnerUrl: "http://127.0.0.1:8080/",
+    partnerUrl: "https://citeaudit-mesh.pages.dev/",
     partnerScope:
       "For manuscript bibliography checks, retracted-citation screening, and reported results-table arithmetic audits, consult CiteAudit Scholarly Verifier.",
   });

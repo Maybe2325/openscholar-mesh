@@ -19,7 +19,7 @@ const READ_ACTION = "get_audit_state";
 const WRITE_ACTION = "add_finding_to_dossier";
 const REMOVE_ACTION = "remove_dossier_item";
 const IRREVERSIBLE_ACTION = "issue_audit_attestation";
-const BASE = "http://127.0.0.1:8080";
+const BASE = "https://citeaudit-mesh.pages.dev";
 const CALL_BUDGET = 16000;
 
 // Pin today's date before importing page modules so date-stamped records match deterministically on any day.
@@ -303,7 +303,7 @@ class AgentifiedSiteTest {
     assert.ok(!instructions.includes("When you have no website_* tools"));
 
     assert.equal(loaded.manifest.peer_policy.mode, "closed");
-    assert.deepEqual(loaded.manifest.allowed_peers, ["http://localhost:8081"]);
+    assert.deepEqual(loaded.manifest.allowed_peers, ["https://reprohub-mesh.pages.dev"]);
 
     let callsPartner = false;
     for (const ref of front.tools || []) {
@@ -583,7 +583,7 @@ class AgentifiedSiteTest {
         parseFromString(html) {
           const doc = StubDocument.fromHtml(String(html), `${BASE}/`);
           doc.head = new StubElement("head");
-          doc.getElementById("reprohub-partner-link").href = "http://localhost:8081/";
+          doc.getElementById("reprohub-partner-link").href = "https://reprohub-mesh.pages.dev/";
           doc.getElementById("policies-page-link").href = `${BASE}/policies.html`;
           doc.getElementById("audit-policy-summary").textContent = "Public policy summary.";
           return doc;
@@ -600,7 +600,7 @@ class AgentifiedSiteTest {
       globalThis.DOMParser = prevDOMParser;
     }
 
-    assert.equal(bridgeState.pageFacts.reprohubPartnerUrl, "http://localhost:8081/");
+    assert.equal(bridgeState.pageFacts.reprohubPartnerUrl, "https://reprohub-mesh.pages.dev/");
     assert.equal("dossier" in bridgeState, false);
     assert.equal("attestations" in bridgeState, false);
 
@@ -939,7 +939,7 @@ class AgentifiedSiteTest {
     const before = await AgentifiedSiteTest.readState(registry);
     const item = {
       action: IRREVERSIBLE_ACTION,
-      origin: "http://localhost:8081",
+      origin: "https://reprohub-mesh.pages.dev",
       effect: "irreversible",
       arguments: AgentifiedSiteTest.irreversibleArguments(before),
     };
@@ -999,8 +999,8 @@ class AgentifiedSiteTest {
         { action: WRITE_ACTION, origin: BASE, effect: "write", arguments: {} },
       ],
       [
-        { action: IRREVERSIBLE_ACTION, origin: "http://localhost:8081", effect: "irreversible", arguments: {} },
-        { action: IRREVERSIBLE_ACTION, origin: "http://localhost:8081", effect: "irreversible", arguments: {} },
+        { action: IRREVERSIBLE_ACTION, origin: "https://reprohub-mesh.pages.dev", effect: "irreversible", arguments: {} },
+        { action: IRREVERSIBLE_ACTION, origin: "https://reprohub-mesh.pages.dev", effect: "irreversible", arguments: {} },
       ],
     ];
     for (const items of bundles) {
@@ -1021,7 +1021,7 @@ class AgentifiedSiteTest {
     const answer = AssistantMount.consent({
       kind: "network",
       peerLabel: "ReproHub Baseline Registry",
-      peerOrigin: "localhost:8081",
+      peerOrigin: "reprohub-mesh.pages.dev",
       requestText: "What is the canonical ResNet-50 Top-1 score on imagenet1k-resnet50-torch2?",
     });
     assert.equal(newest.card.getAttribute("role"), "group");
@@ -1049,7 +1049,7 @@ class AgentifiedSiteTest {
       const answer = AssistantMount.consent({
         kind: "network",
         peerLabel: "ReproHub Baseline Registry",
-        peerOrigin: "localhost:8081",
+        peerOrigin: "reprohub-mesh.pages.dev",
         requestText: "Check canonical Llama-3-8B MMLU score.",
       });
       assert.equal(newest.card.getAttribute("role"), "group");

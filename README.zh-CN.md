@@ -5,6 +5,10 @@
 **跨源学术论文实证核查台、机器学习复现基准注册库与 `<agent-web-beacon>` 社区自检组件**  
 *专为 [The Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) 构建 · 完整遵循 [Worldwide Agentic Web MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) 规范 · 原生支持 `English / 简体中文` 双语切换 · Apache-2.0 开源协议*
 
+> **线上正式部署地址（HTTPS · 免 Key 即用 + BYOK 多智能体跨源联调）**：
+> - **Origin A — CiteAudit 学术论文核查台**：[https://citeaudit-mesh.pages.dev/](https://citeaudit-mesh.pages.dev/)（[`.network.json`](https://citeaudit-mesh.pages.dev/citeaudit_network.network.json) · [`agent-manifest.json`](https://citeaudit-mesh.pages.dev/agent-manifest.json)）
+> - **Origin B — ReproHub 复现基准注册库**：[https://reprohub-mesh.pages.dev/](https://reprohub-mesh.pages.dev/)（[`.network.json`](https://reprohub-mesh.pages.dev/reprohub_network.network.json) · [`agent-manifest.json`](https://reprohub-mesh.pages.dev/agent-manifest.json)）
+
 ---
 
 ## 项目简介

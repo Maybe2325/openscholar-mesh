@@ -26,7 +26,7 @@
     },
 
     "link_labels": {
-        "http://localhost:8081/reprohub_network": "ReproHub Baseline Registry"
+        "https://reprohub-mesh.pages.dev/reprohub_network": "ReproHub Baseline Registry"
     },
 
     "commondefs": {
@@ -96,7 +96,7 @@ How to work:
 """,
             "tools": [
                 "methodology_reviewer",
-                "http://localhost:8081/reprohub_network"
+                "https://reprohub-mesh.pages.dev/reprohub_network"
             ]
         },
         {

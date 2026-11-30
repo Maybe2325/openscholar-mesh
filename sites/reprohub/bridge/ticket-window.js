@@ -27,7 +27,7 @@ export class TicketWindow {
    * Exact origins permitted to invoke this cross-origin write. Never "*".
    */
   static CALLERS = [
-    "http://127.0.0.1:8080",
+    "https://citeaudit-mesh.pages.dev",
   ];
 
   /**

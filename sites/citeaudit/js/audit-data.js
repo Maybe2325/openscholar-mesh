@@ -3,8 +3,8 @@
 // action bridge (bridge/bridge-actions.js) share one source of truth.
 
 export class AuditData {
-  static PARTNER_SITE_URL = "http://localhost:8081/";
-  static PARTNER_NETWORK_URL = "http://localhost:8081/reprohub_network";
+  static PARTNER_SITE_URL = "https://reprohub-mesh.pages.dev/";
+  static PARTNER_NETWORK_URL = "https://reprohub-mesh.pages.dev/reprohub_network";
   static PARTNER_LABEL = "ReproHub Baseline Registry";
 
   static VERDICT_LABELS = {

@@ -205,7 +205,7 @@ export const TRANSLATIONS = Object.freeze({
       "Fields declared in sly-fields (manuscriptPrivateDraft and confidentialReviewerNote) remain isolated in local memory. Neither website_get_audit_state, nor bridge/bridge-actions.js, nor partner requests to ReproHub ever include raw private vault text.",
     "policies.s3.li4.title": "Cross-Origin Partner Consent:",
     "policies.s3.li4.body":
-      "Calls to ReproHub Baseline Registry (http://localhost:8081/reprohub_network) display a consent card showing the target host and the first 140 characters of the request before any contact occurs.",
+      "Calls to ReproHub Baseline Registry (https://reprohub-mesh.pages.dev/reprohub_network) display a consent card showing the target host and the first 140 characters of the request before any contact occurs.",
     "policies.s4.h2": "4. What CiteAudit Cannot Do",
     "policies.s4.p":
       "CiteAudit cannot parse uploaded PDF binaries, execute GPU model training jobs, modify external publisher registries, render editorial accept/reject decisions, or submit tickets on external sites without your interactive confirmation.",
@@ -405,7 +405,7 @@ export const TRANSLATIONS = Object.freeze({
       "在 sly-fields 中声明的私密字段（manuscriptPrivateDraft 与 confidentialReviewerNote）严格隔离于本地内存。无论 website_get_audit_state、bridge/bridge-actions.js 还是发往 ReproHub 的跨站请求，均绝不包含任何原始私密草稿文本。",
     "policies.s3.li4.title": "跨源合作站点授权确认：",
     "policies.s3.li4.body":
-      "每次调用 ReproHub 基准注册库（http://localhost:8081/reprohub_network）前，聊天界面均会弹出授权确认卡片，展示目标主机地址与请求前 140 个字符，经您同意后方才发起通信。",
+      "每次调用 ReproHub 基准注册库（https://reprohub-mesh.pages.dev/reprohub_network）前，聊天界面均会弹出授权确认卡片，展示目标主机地址与请求前 140 个字符，经您同意后方才发起通信。",
     "policies.s4.h2": "4. CiteAudit 的能力边界（不支持的操作）",
     "policies.s4.p":
       "CiteAudit 无法解析上传的 PDF 二进制文件、无法运行 GPU 模型训练任务、无法修改外部出版商数据库、无法作出录用或拒稿决定，也不会在未经您交互确认的情况下在外部站点提交工单。",

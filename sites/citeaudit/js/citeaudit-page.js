@@ -207,7 +207,7 @@ export class CiteAuditPage {
       this.dom.reprohubLink.setAttribute("href", AuditData.PARTNER_SITE_URL);
     }
     if (this.dom.policiesLink && !this.dom.policiesLink.getAttribute("href") && !this.dom.policiesLink.href) {
-      const base = this.doc.URL || "http://127.0.0.1:8080/";
+      const base = this.doc.URL || "https://citeaudit-mesh.pages.dev/";
       this.dom.policiesLink.setAttribute("href", new URL("./policies.html", base).href);
     }
   }
@@ -469,7 +469,7 @@ export class CiteAuditPage {
     const policiesHref =
       this.dom.policiesLink?.href ||
       this.dom.policiesLink?.getAttribute("href") ||
-      new URL("./policies.html", this.doc?.URL || "http://127.0.0.1:8080/").href;
+      new URL("./policies.html", this.doc?.URL || "https://citeaudit-mesh.pages.dev/").href;
     const summaryText =
       (this.dom.policySummary?.textContent || "").trim() ||
       "CiteAudit verifies BibTeX citations, checks table means/deltas/boldface claims, keeps sly_data private drafts local, and seals SHA-256 audit attestations.";

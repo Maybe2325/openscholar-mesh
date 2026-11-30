@@ -1,11 +1,11 @@
 {
   "name": "CiteAudit Scholarly Verifier",
   "description": "Open Agentic Web scholarly verification site auditing BibTeX citations, empirical results-table arithmetic, boldface extremum claims, and statistical methodology, with cross-origin linking to ReproHub Baseline Registry.",
-  "url": "http://127.0.0.1:8080/citeaudit_network",
+  "url": "https://citeaudit-mesh.pages.dev/citeaudit_network",
   "version": "1.0.0",
   "provider": {
     "organization": "OpenScholar Mesh",
-    "url": "http://127.0.0.1:8080/"
+    "url": "https://citeaudit-mesh.pages.dev/"
   },
   "capabilities": {
     "streaming": true,

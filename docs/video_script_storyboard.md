@@ -11,8 +11,8 @@
 ## Pre-Recording Browser Tab Setup (2 Minutes Prep)
 
 1. Open a clean Chrome window at `1920×1080` resolution (100% or 110% zoom so text is crisp on YouTube).
-2. **Tab 1**: Live **CiteAudit** HTTPS URL (`https://<your-citeaudit>.pages.dev/`), with your Mozilla Otari (or OpenRouter) API key already saved in **⚙ AI model settings** so the status line reads `"Assistant connected to this page."`
-3. **Tab 2**: Live **ReproHub** HTTPS URL (`https://<your-reprohub>.pages.dev/`), showing the 6 canonical ML benchmark cards and compute estimator.
+2. **Tab 1**: Live **CiteAudit** HTTPS URL (`https://citeaudit-mesh.pages.dev/`), with your Mozilla Otari (or OpenRouter) API key already saved in **⚙ AI model settings** so the status line reads `"Assistant connected to this page."`
+3. **Tab 2**: Live **ReproHub** HTTPS URL (`https://reprohub-mesh.pages.dev/`), showing the 6 canonical ML benchmark cards and compute estimator.
 4. Keep `Case 1: Adaptive Token-Pruned Distillation (Vision)` selected on Tab 1 so you can click seamlessly from zero-key checks into multi-agent cross-origin federation.
 
 ---

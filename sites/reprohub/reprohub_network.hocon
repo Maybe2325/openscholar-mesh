@@ -27,7 +27,7 @@
     },
 
     "link_labels": {
-        "http://127.0.0.1:8080/citeaudit_network": "CiteAudit Scholarly Verifier"
+        "https://citeaudit-mesh.pages.dev/citeaudit_network": "CiteAudit Scholarly Verifier"
     },
 
     "commondefs": {
@@ -95,7 +95,7 @@ How to work:
 {cruse_rules}
 """,
             "tools": [
-                "http://127.0.0.1:8080/citeaudit_network"
+                "https://citeaudit-mesh.pages.dev/citeaudit_network"
             ]
         }
     ]

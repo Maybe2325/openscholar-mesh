@@ -42,8 +42,8 @@ The **Open Agentic Web** solves both problems structurally: declarative Neuro SA
 - **Static Cross-Origin Hosting**: Deployed as two separate root-domain Cloudflare Pages static sites with strict `_headers` (`Access-Control-Allow-Origin: *` on public agent/discovery artifacts and `default-src 'none'; script-src blob:` CSP on `/runtime/sandbox-worker.js`), plus A2A Agent Cards at `/.well-known/agent-card.json`.
 
 ### Verification & Testing
-- Verified with `build_network.mjs --check` (0 errors, 0 warnings on both sites) and `check_partner.mjs` across origins in both directions.
-- Automated Node.js 22 test suites covering `<agent-web-beacon>`, `CiteAudit` actions/dialogs/refusals/`sly_data` non-leakage, `ReproHub` actions/compute OOM refusals/bridge exact-caller rules, bidirectional cross-origin federation (`L1`–`L11`), and headless Chrome end-to-end verification.
+- Verified with `build_network.mjs --check` (0 errors, 0 warnings on both sites) and `check_partner.mjs` across live HTTPS origins (`https://citeaudit-mesh.pages.dev` ↔ `https://reprohub-mesh.pages.dev`) in both directions.
+- 73 automated Node.js 22 tests covering `<agent-web-beacon>`, `CiteAudit` actions/dialogs/refusals/`sly_data` non-leakage, `ReproHub` actions/compute OOM refusals/bridge exact-caller rules, bilingual (`English` / `简体中文`) i18n parity, bidirectional cross-origin federation (`L1`–`L11`), and headless Chrome end-to-end verification.
 
 ### AI-Assisted Development Disclosure
 In the spirit of open engineering transparency: this project was conceived, directed, reviewed, deployed, and demonstrated by the solo entrant using an AI-assisted ("vibe coding") workflow powered by Google Gemini coding agents alongside the official `cognizant-ai-labs/agentic-web` `agentify-website` skill and validation scripts. All architectural choices, cross-origin security boundaries, test suites, live deployments, and demonstration narration were verified and approved by the entrant.
@@ -54,6 +54,6 @@ In the spirit of open engineering transparency: this project was conceived, dire
 `javascript`, `html5`, `css3`, `web-components`, `neuro-san`, `hocon`, `otari`, `mcp`, `a2a`, `cloudflare-pages`, `open-agentic-web`
 
 ## Try It Out Links
-- **CiteAudit (Origin A)**: `https://<YOUR-CITEAUDIT-PROJECT>.pages.dev/`
-- **ReproHub (Origin B)**: `https://<YOUR-REPROHUB-PROJECT>.pages.dev/`
+- **CiteAudit Scholarly Verifier (Origin A)**: `https://citeaudit-mesh.pages.dev/`
+- **ReproHub Baseline Registry (Origin B)**: `https://reprohub-mesh.pages.dev/`
 - **GitHub Repository (Apache-2.0)**: `https://github.com/Maybe2325/openscholar-mesh`

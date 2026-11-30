@@ -1,7 +1,7 @@
-// Switches cross-origin peer URLs across CiteAudit and ReproHub between local development
-// (http://127.0.0.1:8080 <-> http://localhost:8081) and production HTTPS origins
-// (e.g. Cloudflare Pages https://citeaudit-mesh.pages.dev <-> https://reprohub-mesh.pages.dev),
-// then rebuilds both published networks.
+// Switches cross-origin peer URLs across CiteAudit, ReproHub, and test suites between local
+// development (http://127.0.0.1:8080 <-> http://localhost:8081) and production HTTPS origins
+// (e.g. https://citeaudit-mesh.pages.dev <-> https://reprohub-mesh.pages.dev), then rebuilds
+// both published networks.
 //
 // Usage:
 //   node tools/switch-origins.mjs local
@@ -36,7 +36,6 @@ if (mode === "local") {
   process.exit(1);
 }
 
-// Read current origins from manifests so switching works from any previous state.
 const manifestAPath = path.join(ROOT, "sites/citeaudit/agent-manifest.json");
 const manifestBPath = path.join(ROOT, "sites/reprohub/agent-manifest.json");
 const manifestA = JSON.parse(await readFile(manifestAPath, "utf8"));
@@ -44,6 +43,11 @@ const manifestB = JSON.parse(await readFile(manifestBPath, "utf8"));
 
 const currentB = (manifestA.allowed_peers && manifestA.allowed_peers[0]) || DEFAULT_LOCAL_B;
 const currentA = (manifestB.allowed_peers && manifestB.allowed_peers[0]) || DEFAULT_LOCAL_A;
+
+const currentHostA = new URL(currentA).host;
+const currentHostB = new URL(currentB).host;
+const targetHostA = new URL(targetA).host;
+const targetHostB = new URL(targetB).host;
 
 const FILES_TO_UPDATE = [
   "sites/citeaudit/agent-manifest.json",
@@ -54,6 +58,7 @@ const FILES_TO_UPDATE = [
   "sites/citeaudit/js/citeaudit-page.js",
   "sites/citeaudit/js/i18n.js",
   "sites/citeaudit/.well-known/agent-card.json",
+  "sites/citeaudit/tests/agentified.test.mjs",
   "sites/reprohub/agent-manifest.json",
   "sites/reprohub/reprohub_network.hocon",
   "sites/reprohub/index.html",
@@ -61,8 +66,11 @@ const FILES_TO_UPDATE = [
   "sites/reprohub/js/benchmark-catalog.js",
   "sites/reprohub/js/reprohub-page.js",
   "sites/reprohub/js/i18n.js",
+  "sites/reprohub/bridge/bridge-actions.js",
   "sites/reprohub/bridge/ticket-window.js",
   "sites/reprohub/.well-known/agent-card.json",
+  "sites/reprohub/tests/agentified.test.mjs",
+  "tests/federation/federation.test.mjs",
 ];
 
 for (const rel of FILES_TO_UPDATE) {
@@ -72,16 +80,20 @@ for (const rel of FILES_TO_UPDATE) {
     const before = text;
     if (currentA && currentA !== targetA) {
       text = text.split(currentA).join(targetA);
+      text = text.split(`"${currentHostA}"`).join(`"${targetHostA}"`);
+      text = text.split(`'${currentHostA}'`).join(`'${targetHostA}'`);
     }
     if (currentB && currentB !== targetB) {
       text = text.split(currentB).join(targetB);
+      text = text.split(`"${currentHostB}"`).join(`"${targetHostB}"`);
+      text = text.split(`'${currentHostB}'`).join(`'${targetHostB}'`);
     }
     if (text !== before) {
       await writeFile(full, text, "utf8");
       console.log(`Updated origins in ${rel}`);
     }
   } catch {
-    // Optional file may not exist yet.
+    // Optional file may not exist.
   }
 }
 

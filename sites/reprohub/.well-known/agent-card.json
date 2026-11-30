@@ -1,14 +1,14 @@
 {
   "name": "ReproHub Baseline Registry",
   "description": "Canonical ML/AI benchmark baseline registry, multi-seed GPU compute estimator, and reproducibility verification hub for the Worldwide Agentic Web (MVP Profile 0.3).",
-  "url": "http://localhost:8081/",
+  "url": "https://reprohub-mesh.pages.dev/",
   "version": "1.0.0",
   "protocolVersion": "0.3.0",
   "provider": {
     "organization": "OpenScholar Mesh",
-    "url": "http://localhost:8081/"
+    "url": "https://reprohub-mesh.pages.dev/"
   },
-  "documentationUrl": "http://localhost:8081/guidelines.html",
+  "documentationUrl": "https://reprohub-mesh.pages.dev/guidelines.html",
   "capabilities": {
     "streaming": true,
     "pushNotifications": false,
@@ -53,7 +53,7 @@
     {
       "id": "open_discrepancy_ticket",
       "name": "Cross-Origin Baseline Discrepancy Ticket",
-      "description": "Open a visitor-confirmed discrepancy ticket window on ReproHub from trusted scholarly verification peers such as CiteAudit (http://127.0.0.1:8080).",
+      "description": "Open a visitor-confirmed discrepancy ticket window on ReproHub from trusted scholarly verification peers such as CiteAudit (https://citeaudit-mesh.pages.dev).",
       "tags": [
         "discrepancy",
         "cross-origin",
@@ -66,11 +66,11 @@
   ],
   "extensions": {
     "agentic_web": {
-      "manifest": "http://localhost:8081/agent-manifest.json",
-      "network": "http://localhost:8081/reprohub_network",
-      "bridge": "http://localhost:8081/bridge/action-bridge.html",
+      "manifest": "https://reprohub-mesh.pages.dev/agent-manifest.json",
+      "network": "https://reprohub-mesh.pages.dev/reprohub_network",
+      "bridge": "https://reprohub-mesh.pages.dev/bridge/action-bridge.html",
       "allowed_peers": [
-        "http://127.0.0.1:8080"
+        "https://citeaudit-mesh.pages.dev"
       ]
     }
   }

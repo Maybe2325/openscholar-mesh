@@ -2,7 +2,7 @@
 // Named in bridge/agent-manifest.json by build_network.mjs. Loaded in a sandboxed hidden
 // frame on ReproHub's origin when another agent site calls reprohub_network.
 // Shares public canonical baseline reads with every caller ("*") and shares the windowed
-// open_discrepancy_ticket action exclusively with CiteAudit ("http://127.0.0.1:8080").
+// open_discrepancy_ticket action exclusively with CiteAudit ("https://citeaudit-mesh.pages.dev").
 
 import { BenchmarkCatalog } from "../js/benchmark-catalog.js";
 import { ComputeEstimator } from "../js/compute-estimator.js";

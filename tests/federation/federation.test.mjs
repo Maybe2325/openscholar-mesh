@@ -27,14 +27,14 @@ const VISITOR_MODEL = "gpt-5.2";
 
 const SITES = {
   citeaudit: {
-    origin: "http://127.0.0.1:8080",
+    origin: "https://citeaudit-mesh.pages.dev",
     folder: path.join(ROOT, "sites/citeaudit"),
-    networkUrl: "http://127.0.0.1:8080/citeaudit_network",
+    networkUrl: "https://citeaudit-mesh.pages.dev/citeaudit_network",
   },
   reprohub: {
-    origin: "http://localhost:8081",
+    origin: "https://reprohub-mesh.pages.dev",
     folder: path.join(ROOT, "sites/reprohub"),
-    networkUrl: "http://localhost:8081/reprohub_network",
+    networkUrl: "https://reprohub-mesh.pages.dev/reprohub_network",
   },
 };
 

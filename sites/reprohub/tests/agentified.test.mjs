@@ -22,7 +22,7 @@ const READ_ACTION = "get_reprohub_state";
 const WRITE_ACTION = "stage_repro_config";
 const REMOVE_ACTION = "remove_staged_config";
 const IRREVERSIBLE_ACTION = "submit_repro_receipt";
-const BASE = "http://localhost:8081";
+const BASE = "https://reprohub-mesh.pages.dev";
 const CALL_BUDGET = 16000;
 
 // Pin deterministic clock before loading page scripts so recorded dates match on any day.
@@ -291,7 +291,7 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("Do not ask the visitor to confirm an irreversible action"));
     assert.ok(!instructions.includes("When you have no website_* tools"));
     assert.equal(loaded.manifest.peer_policy.mode, "closed");
-    assert.deepEqual(loaded.manifest.allowed_peers, ["http://127.0.0.1:8080"]);
+    assert.deepEqual(loaded.manifest.allowed_peers, ["https://citeaudit-mesh.pages.dev"]);
 
     let callsPartner = false;
     for (const ref of front.tools || []) {
@@ -366,7 +366,7 @@ class AgentifiedSiteTest {
       const callers = definition.callerOrigins || [];
       assert.ok(callers.length > 0, `${name} is shared through the bridge but lists no callers.`);
       assert.ok(!callers.includes("*"), `${name} has effect "${effect}" but allows "*".`);
-      assert.deepEqual(callers, ["http://127.0.0.1:8080"]);
+      assert.deepEqual(callers, ["https://citeaudit-mesh.pages.dev"]);
     }
   }
 
@@ -391,13 +391,13 @@ class AgentifiedSiteTest {
     const toolReceipt = model.toolResults(1)[0];
     assert.equal(toolReceipt.status, "succeeded");
     assert.equal(toolReceipt.result.benchmarks.length, 6);
-    assert.equal(toolReceipt.result.pageFacts.partnerUrl, "http://127.0.0.1:8080/");
+    assert.equal(toolReceipt.result.pageFacts.partnerUrl, "https://citeaudit-mesh.pages.dev/");
     assert.match(result.text, /found/);
 
     // Verify reading #citeaudit-partner-link href from DOM works dynamically too.
     const linkEl = document.getElementById("citeaudit-partner-link");
-    linkEl.setAttribute("href", "http://127.0.0.1:8080/");
-    assert.equal(App.page.getState().pageFacts.partnerUrl, "http://127.0.0.1:8080/");
+    linkEl.setAttribute("href", "https://citeaudit-mesh.pages.dev/");
+    assert.equal(App.page.getState().pageFacts.partnerUrl, "https://citeaudit-mesh.pages.dev/");
 
     const sent = model.calls[0];
     const prompt = sent.messages[0].content.length;
@@ -895,7 +895,7 @@ class AgentifiedSiteTest {
     const before = await AgentifiedSiteTest.readState(registry);
     const item = {
       action: IRREVERSIBLE_ACTION,
-      origin: "http://127.0.0.1:8080",
+      origin: "https://citeaudit-mesh.pages.dev",
       effect: "irreversible",
       arguments: AgentifiedSiteTest.irreversibleArguments(before),
     };
@@ -960,8 +960,8 @@ class AgentifiedSiteTest {
         { action: WRITE_ACTION, origin: BASE, effect: "write", arguments: {} },
       ],
       [
-        { action: IRREVERSIBLE_ACTION, origin: "http://127.0.0.1:8080", effect: "irreversible", arguments: {} },
-        { action: IRREVERSIBLE_ACTION, origin: "http://127.0.0.1:8080", effect: "irreversible", arguments: {} },
+        { action: IRREVERSIBLE_ACTION, origin: "https://citeaudit-mesh.pages.dev", effect: "irreversible", arguments: {} },
+        { action: IRREVERSIBLE_ACTION, origin: "https://citeaudit-mesh.pages.dev", effect: "irreversible", arguments: {} },
       ],
     ];
     for (const items of bundles) {
@@ -985,7 +985,7 @@ class AgentifiedSiteTest {
     const answer = AssistantMount.consent({
       kind: "network",
       peerLabel: "CiteAudit Scholarly Verifier",
-      peerOrigin: "127.0.0.1:8080",
+      peerOrigin: "citeaudit-mesh.pages.dev",
       requestText: "Check results table arithmetic on case-vision-distill.",
     });
     assert.equal(newest.card.getAttribute("role"), "group");
@@ -1016,7 +1016,7 @@ class AgentifiedSiteTest {
       const answer = AssistantMount.consent({
         kind: "network",
         peerLabel: "CiteAudit Scholarly Verifier",
-        peerOrigin: "127.0.0.1:8080",
+        peerOrigin: "citeaudit-mesh.pages.dev",
         requestText: "Check results table arithmetic on case-vision-distill.",
       });
       assert.equal(newest.card.getAttribute("role"), "group");
@@ -1079,7 +1079,7 @@ class AgentifiedSiteTest {
     assert.equal(def.effect, "irreversible");
     assert.equal(def.availability, "bridge");
     assert.equal(def.confirmsInWindow, true);
-    assert.deepEqual(def.callerOrigins, ["http://127.0.0.1:8080"]);
+    assert.deepEqual(def.callerOrigins, ["https://citeaudit-mesh.pages.dev"]);
     assert.deepEqual(Object.keys(def.inputSchema.properties).sort(), [
       "benchmarkId",
       "claimedScore",
@@ -1091,7 +1091,7 @@ class AgentifiedSiteTest {
     const bodyCountBefore = document.body.children.length;
     const badReq = def.execute(
       { benchmarkId: "no-such-id", claimedScore: 75.2, reportedIssue: "Under-tuned recipe" },
-      { callerOrigin: "http://127.0.0.1:8080" },
+      { callerOrigin: "https://citeaudit-mesh.pages.dev" },
     );
     assert.equal(badReq.ok, false);
     assert.equal(document.body.children.length, bodyCountBefore);
@@ -1103,7 +1103,7 @@ class AgentifiedSiteTest {
         claimedScore: 75.2,
         reportedIssue: "Paper compares against 75.2% ResNet-50 instead of 80.86% TorchVision v2.",
       },
-      { callerOrigin: "http://127.0.0.1:8080" },
+      { callerOrigin: "https://citeaudit-mesh.pages.dev" },
     );
     const cancelMain = document.body.children.at(-1);
     const cancelButtons = cancelMain.querySelectorAll("button");
@@ -1120,7 +1120,7 @@ class AgentifiedSiteTest {
         claimedScore: 75.2,
         reportedIssue: "Paper compares against 75.2% ResNet-50 instead of 80.86% TorchVision v2.",
       },
-      { callerOrigin: "http://127.0.0.1:8080" },
+      { callerOrigin: "https://citeaudit-mesh.pages.dev" },
     );
     const submitMain = document.body.children.at(-1);
     const inputs = submitMain.querySelectorAll("input");

@@ -5,6 +5,10 @@
 **Cross-Origin Agentic Paper Verification, Reproducibility Registry & `<agent-web-beacon>` Community Component**  
 *Built for [The Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) · Conforms to [Worldwide Agentic Web MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md) · Bilingual UI (`English` / `简体中文`) · Licensed under Apache-2.0*
 
+> **Live Deployments (HTTPS · Zero-Key Ready + BYOK Multi-Agent)**:
+> - **Origin A — CiteAudit Scholarly Verifier**: [https://citeaudit-mesh.pages.dev/](https://citeaudit-mesh.pages.dev/) ([`.network.json`](https://citeaudit-mesh.pages.dev/citeaudit_network.network.json) · [`agent-manifest.json`](https://citeaudit-mesh.pages.dev/agent-manifest.json))
+> - **Origin B — ReproHub Baseline Registry**: [https://reprohub-mesh.pages.dev/](https://reprohub-mesh.pages.dev/) ([`.network.json`](https://reprohub-mesh.pages.dev/reprohub_network.network.json) · [`agent-manifest.json`](https://reprohub-mesh.pages.dev/agent-manifest.json))
+
 ---
 
 ## Overview
@@ -153,8 +157,8 @@ node tools/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8080/cite
 
 1. Switch peer URLs from local loopback to your two HTTPS origins and rebuild all published artifacts:
    ```bash
-   node tools/switch-origins.mjs prod https://<citeaudit-project>.pages.dev https://<reprohub-project>.pages.dev
-   npm run check && npm run test:beacon && npm run test:citeaudit && npm run test:reprohub
+   node tools/switch-origins.mjs prod https://citeaudit-mesh.pages.dev https://reprohub-mesh.pages.dev
+   npm run check && npm test
    ```
 2. Create **two free Cloudflare Pages static projects** connected to this repository:
    - **Project 1 (`CiteAudit`)**: Root directory = `sites/citeaudit`, Build command = *(none / blank)*, Output directory = `.`
@@ -162,8 +166,8 @@ node tools/agentify-website/scripts/check_partner.mjs http://127.0.0.1:8080/cite
    - Each site's `_headers` file automatically configures `Access-Control-Allow-Origin: *` on public agent/discovery artifacts and strict `Content-Security-Policy` on `/runtime/sandbox-worker.js` while keeping `/bridge/action-bridge.html` frameable.
 3. Verify the live HTTPS deployments with `check_partner.mjs`:
    ```bash
-   node tools/agentify-website/scripts/check_partner.mjs https://<reprohub-project>.pages.dev/reprohub_network --origin https://<citeaudit-project>.pages.dev
-   node tools/agentify-website/scripts/check_partner.mjs https://<citeaudit-project>.pages.dev/citeaudit_network --origin https://<reprohub-project>.pages.dev
+   node tools/agentify-website/scripts/check_partner.mjs https://reprohub-mesh.pages.dev/reprohub_network --origin https://citeaudit-mesh.pages.dev
+   node tools/agentify-website/scripts/check_partner.mjs https://citeaudit-mesh.pages.dev/citeaudit_network --origin https://reprohub-mesh.pages.dev
    ```
 
 *(To switch back to local loopback testing at any time, run `node tools/switch-origins.mjs local`.)*
